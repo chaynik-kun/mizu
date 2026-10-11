@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.DownloadManager
@@ -64,10 +65,16 @@ class SongListViewModel(
 
 	val listState = LazyListState()
 
+	// Random results are a user-visible snapshot. Background availability/download
+	// updates must not reshuffle the list while the user is scrolling it.
+	private var randomSnapshot: ImmutableList<DomainSong>? = null
+	private var refreshJob: Job? = null
+
 	val isOnline = connectivityManager.isOnline
 
 	init {
 		viewModelScope.launch {
+			var previousTrigger: SongRefreshTrigger? = null
 			combine(
 				sessionManager.isLoggedIn,
 				connectivityManager.isOnline,
@@ -81,7 +88,16 @@ class SongListViewModel(
 					cached
 				)
 			}.distinctUntilChanged().collect { trigger ->
-				if (trigger.loggedIn) refreshSongs(false)
+				// Availability changes are expected to update ordinary lists, but they
+				// must not regenerate a random list behind the user's back. The first
+				// emission (and a login transition) still performs initial loading.
+				val shouldRefresh = trigger.loggedIn && (
+					previousTrigger == null ||
+					!previousTrigger!!.loggedIn ||
+					selectedSorting.value != DomainSongListType.Random
+				)
+				previousTrigger = trigger
+				if (shouldRefresh) refreshSongs(false)
 			}
 		}
 	}
@@ -99,13 +115,21 @@ class SongListViewModel(
 	}
 
 	fun refreshSongs(fullRefresh: Boolean) {
-		viewModelScope.launch {
-			repository.getSongsFlow(
-				fullRefresh,
-				selectedSorting.value,
-				selectedReversed.value
-			).collect {
-				songsState.value = it
+		if (fullRefresh) randomSnapshot = null
+		val sorting = selectedSorting.value
+		if (!fullRefresh && sorting == DomainSongListType.Random) {
+			randomSnapshot?.let {
+				songsState.value = UiState.Success(it)
+				return
+			}
+		}
+		refreshJob?.cancel()
+		refreshJob = viewModelScope.launch {
+			repository.getSongsFlow(fullRefresh, sorting, selectedReversed.value).collect { state ->
+				songsState.value = state
+				if (sorting == DomainSongListType.Random && state is UiState.Success) {
+					randomSnapshot = state.data
+				}
 			}
 		}
 	}
@@ -136,12 +160,17 @@ class SongListViewModel(
 	}
 
 	fun setSorting(sorting: DomainSongListType) {
+		if (selectedSorting.value != sorting) randomSnapshot = null
 		selectedSorting.value = sorting
 		refreshSongs(false)
 	}
 
 	fun setReversed(reversed: Boolean) {
+		if (selectedReversed.value == reversed) return
 		selectedReversed.value = reversed
+		// Reversal is an explicit user choice, so it is a new snapshot even for
+		// random sorting (otherwise the old order would silently win).
+		randomSnapshot = null
 		refreshSongs(false)
 	}
 

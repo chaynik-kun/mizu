@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -125,6 +126,13 @@ fun MiniPlayer(
 	)
 	val targetState by koinInject<ExternalPlaybackManager>().state.collectAsState()
 	val song = playerState.song
+	val previousSongId = remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+	LaunchedEffect(song?.id) {
+		if (previousSongId.value != null && previousSongId.value != song?.id) {
+			haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+		}
+		previousSongId.value = song?.id
+	}
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val sessionManager = koinInject<SessionManager>()
@@ -279,8 +287,10 @@ fun MiniPlayer(
 						IconButton(
 							onClick = {
 								if (playerState.isPaused) {
+									haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
 									player.resume()
 								} else {
+									haptics.performHapticFeedback(HapticFeedbackType.ToggleOff)
 									player.pause()
 								}
 							},

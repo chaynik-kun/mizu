@@ -45,9 +45,7 @@ import chaynik.mizu.ui.screens.playlist.dialogs.PlaylistCreateDialog
 import chaynik.mizu.ui.screens.playlist.viewmodels.PlaylistListViewModel
 import chaynik.mizu.ui.screens.share.dialogs.ShareDialog
 import chaynik.mizu.ui.screens.song.viewmodels.SongListViewModel
-import kotlinx.coroutines.delay
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -132,12 +130,6 @@ fun LibraryScreen() {
 
 	val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-	LaunchedEffect(Unit) {
-		while (true) {
-			delay(15.minutes)
-			randomSongsViewModel.refreshSongs(false)
-		}
-	}
 
 	Scaffold(
 		topBar = { RootTopBar({ Text(stringResource(Res.string.title_home)) }, scrollBehavior) },

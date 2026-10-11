@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.ConnectivityManager
@@ -45,6 +46,11 @@ class AlbumListViewModel(
 
 	val gridState = LazyGridState()
 
+	// Keep RANDOM ordering stable across cache/connectivity emissions. A refresh
+	// explicitly requested by the user is the only operation that reshuffles it.
+	private var randomSnapshot: ImmutableList<DomainAlbum>? = null
+	private var refreshJob: Job? = null
+
 	init {
 		viewModelScope.launch {
 			combine(
@@ -58,11 +64,21 @@ class AlbumListViewModel(
 	}
 
 	fun refreshAlbums(fullRefresh: Boolean) {
-		viewModelScope.launch {
-			repository.getAlbumsFlow(fullRefresh, listType.value, selectedReversed.value)
-				.collect {
-					albumsState.value = it
+		val type = listType.value
+		if (!fullRefresh && type == DomainAlbumListType.Random) {
+			randomSnapshot?.let {
+				albumsState.value = UiState.Success(it)
+				return
+			}
+		}
+		refreshJob?.cancel()
+		refreshJob = viewModelScope.launch {
+			repository.getAlbumsFlow(fullRefresh, type, selectedReversed.value).collect { state ->
+				albumsState.value = state
+				if (type == DomainAlbumListType.Random && state is UiState.Success) {
+					randomSnapshot = state.data
 				}
+			}
 		}
 	}
 
@@ -103,6 +119,7 @@ class AlbumListViewModel(
 	}
 
 	fun setListType(newListType: DomainAlbumListType) {
+		if (listType.value != newListType) randomSnapshot = null
 		listType.value = newListType
 		refreshAlbums(false)
 	}

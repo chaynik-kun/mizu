@@ -54,10 +54,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -203,6 +205,7 @@ private fun CapsuleBottomBar(
 	val backStack = LocalNavStack.current
 	val density = LocalDensity.current
 	val scope = rememberCoroutineScope()
+	val haptics = LocalHapticFeedback.current
 
 	// Apple-Music style: the Search tab is lifted out of the pill and shown as a
 	// separate round button to the right; the pill only holds the remaining tabs.
@@ -242,6 +245,7 @@ private fun CapsuleBottomBar(
 	val navigateTo: (Int) -> Unit = { index ->
 		val destination = navItemFor(pillTabs[index].id).destination
 		if (backStack.lastOrNull() != destination) {
+			haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 			backStack.apply {
 				clear()
 				add(destination)
@@ -456,6 +460,7 @@ private fun CapsuleBottomBar(
 				Surface(
 					onClick = {
 						if (searchDestination != null && backStack.lastOrNull() != searchDestination) {
+							haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 							backStack.apply {
 								clear()
 								add(searchDestination)
@@ -498,6 +503,7 @@ fun BottomBar(
 	val tabs = ((state as? UiState.Success)?.data ?: NavbarConfig.default)
 		.tabs.filter { tab -> tab.visible }
 	val preferenceManager = koinInject<PreferenceManager>()
+	val haptics = LocalHapticFeedback.current
 
 	if (tabs.size < 2) return
 
@@ -581,6 +587,7 @@ fun BottomBar(
 						alwaysShowLabel = preferenceManager.navigationBarLabelVisibility
 							== NavigationBarLabelVisibility.Always,
 						onClick = {
+							haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 							backStack.apply {
 								clear()
 								add(item.destination)
@@ -633,6 +640,7 @@ fun BottomBar(
 						selected = selected,
 						enabled = enabled,
 						onClick = {
+							haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 							backStack.apply {
 								clear()
 								add(item.destination)
