@@ -18,3 +18,5 @@ captures/
 .cxx/
 /release/
 /composeApp/src/commonMain/composeResources/files/acknowledgements.json
+
+.release/*.jks
