@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -34,11 +35,13 @@ fun FormRow(
 	onClick: (() -> Unit)? = null,
 	onLongClick: (() -> Unit)? = null,
 	rounding: Dp = 5.dp,
+	shape: Shape? = null,
 	contentPadding: PaddingValues = PaddingValues(14.dp),
 	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 	content: @Composable RowScope.() -> Unit
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val hapticLongClick = rememberHapticLongClick(onLongClick)
 	Box(
 		modifier = modifier
 			.then(
@@ -48,14 +51,15 @@ fun FormRow(
 							onClick = dropUnlessResumed {
 								onClick()
 							},
-							onLongClick = onLongClick,
+							onLongClick = hapticLongClick,
 							interactionSource = interactionSource,
 							indication = null
 						)
 				else Modifier
 			)
 			.clip(
-				ContinuousRoundedRectangle(
+				if (shape != null && preferenceManager.theme.isMaterialLike()) shape
+				else ContinuousRoundedRectangle(
 					if (preferenceManager.theme.isMaterialLike()) rounding else 0.dp
 				)
 			)

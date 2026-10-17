@@ -213,10 +213,10 @@
     <string name="info_no_artists">Ningún artista</string>
     <string name="info_no_genres">Ningún género</string>
     <string name="info_no_playlists_short">Ninguna lista de reproducción</string>
-    <string name="subtitle_audio_offload">Experimental. Debe reiniciar la aplicación. Puede entrar en conflicto con la reproducción sin pausas en algunos dispositivos</string>
+    <string name="subtitle_audio_offload">Debe reiniciar la aplicación. Puede entrar en conflicto con la reproducción sin pausas en algunos dispositivos</string>
     <string name="info_track_replay_gain_effective">Valor efectivo de ReplayGain</string>
     <string name="option_audio_offload">Relegación de audio</string>
-    <string name="subtitle_gapless_playback">Experimental. Requiere reiniciar la aplicación. Puede entrar en conflicto con la relegación de audio en algunos dispositivos</string>
+    <string name="subtitle_gapless_playback">Requiere reiniciar la aplicación. Puede entrar en conflicto con la relegación de audio en algunos dispositivos</string>
     <string name="subtitle_now_playing_background_style">Elija estático si tiene incidencias de rendimiento</string>
     <string name="option_mini_player_style_detached">Separado</string>
     <string name="option_mini_player_progress_style_seekable">Desplazable</string>
@@ -504,4 +504,18 @@
 	<string name="info_equalizer_waiting">La configuración se aplicará después de que comience la reproducción local.</string>
 	<string name="info_equalizer_no_session">Las frecuencias y la ganancia aparecerán después de crear una sesión de audio local.</string>
 	<string name="action_equalizer_reset_flat">Restablecer / Flat</string>
+	<string name="title_download_manager">Gestor de descargas</string>
+	<string name="subtitle_download_manager">Consulta y elimina álbumes y canciones descargados</string>
+	<string name="title_storage_usage">Almacenamiento</string>
+	<string name="info_storage_used_by_downloads">Ocupado por descargas: %1$s</string>
+	<string name="info_storage_free">Libre: %1$s</string>
+	<string name="info_storage_total">Total del dispositivo: %1$s</string>
+	<string name="title_downloaded_albums">Álbumes descargados</string>
+	<string name="title_downloaded_songs">Canciones descargadas</string>
+	<string name="info_no_downloads">Aún no se ha descargado nada</string>
+	<string name="info_hold_to_delete">Mantén pulsado un elemento para eliminarlo</string>
+	<string name="info_album_downloaded_progress">%1$d de %2$d canciones · %3$s</string>
+	<string name="title_delete_download">¿Eliminar descarga?</string>
+	<string name="title_delete_downloaded_album">¿Eliminar álbum descargado?</string>
+	<string name="info_delete_download_description">Los archivos descargados de «%1$s» se eliminarán de este dispositivo.</string>
 </resources>

@@ -85,6 +85,8 @@ import mizu.composeapp.generated.resources.subtitle_trigger_sync
 import mizu.composeapp.generated.resources.title_cache_management
 import mizu.composeapp.generated.resources.title_danger_zone
 import mizu.composeapp.generated.resources.title_data_storage
+import mizu.composeapp.generated.resources.subtitle_download_manager
+import mizu.composeapp.generated.resources.title_download_manager
 import mizu.composeapp.generated.resources.title_download_quality
 import mizu.composeapp.generated.resources.title_library_download
 import mizu.composeapp.generated.resources.title_network
@@ -224,6 +226,20 @@ fun SettingsDataStorageScreen() {
 							Text(stringResource(Res.string.title_download_quality))
 							Text(
 								text = stringResource(Res.string.subtitle_download_quality),
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant
+							)
+						}
+						Icon(Icons.Outlined.ChevronForward, null)
+					}
+					FormRow(
+						onClick = dropUnlessResumed { backStack.add(Screen.Settings.DownloadManager) },
+						horizontalArrangement = Arrangement.Start
+					) {
+						Column(Modifier.weight(1f)) {
+							Text(stringResource(Res.string.title_download_manager))
+							Text(
+								text = stringResource(Res.string.subtitle_download_manager),
 								style = MaterialTheme.typography.bodyMedium,
 								color = MaterialTheme.colorScheme.onSurfaceVariant
 							)

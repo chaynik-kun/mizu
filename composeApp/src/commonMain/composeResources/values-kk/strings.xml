@@ -87,8 +87,8 @@
 	<string name="subtitle_about">Қолданба туралы ақпарат, нұсқа, лицензиялар</string>
 	<string name="subtitle_playlist">Ойнату тізімі</string>
 	<string name="subtitle_enable_scrobbling">Ойнатылған тректердің скроббл деректерін Navidrome серверіне жіберу</string>
-	<string name="subtitle_gapless_playback">Эксперименттік. Қолданбаны қайта іске қосу қажет. Кейбір құрылғыларда Audio Offload функциясымен қайшылық болуы мүмкін</string>
-	<string name="subtitle_audio_offload">Эксперименттік. Қолданбаны қайта іске қосу қажет. Кейбір құрылғыларда үзіліссіз ойнатумен қайшылық болуы мүмкін</string>
+	<string name="subtitle_gapless_playback">Қолданбаны қайта іске қосу қажет. Кейбір құрылғыларда Audio Offload функциясымен қайшылық болуы мүмкін</string>
+	<string name="subtitle_audio_offload">Қолданбаны қайта іске қосу қажет. Кейбір құрылғыларда үзіліссіз ойнатумен қайшылық болуы мүмкін</string>
 	<string name="subtitle_now_playing_background_style">Егер сізде өнімділік мәселелері болса, статикалық параметрді таңдаңыз</string>
 	<string name="subtitle_offline_mode">Қолданба офлайн режимге қашан өту керектігін белгілейді. Қолданбаны қайта іске қосуды талап етеді</string>
 	<string name="subtitle_streaming_quality">Ағынды музыканың сапасын реттеңіз</string>
@@ -490,4 +490,18 @@
 	<string name="info_equalizer_waiting">Параметрлер жергілікті ойнату басталғаннан кейін қолданылады.</string>
 	<string name="info_equalizer_no_session">Жиіліктер мен пайда жергілікті аудио сеанс жасалғаннан кейін пайда болады.</string>
 	<string name="action_equalizer_reset_flat">Қалпына келтіру / Flat</string>
+	<string name="title_download_manager">Жүктеулер менеджері</string>
+	<string name="subtitle_download_manager">Жүктелген альбомдар мен әндерді көру және жою</string>
+	<string name="title_storage_usage">Жад</string>
+	<string name="info_storage_used_by_downloads">Жүктеулер алып тұр: %1$s</string>
+	<string name="info_storage_free">Бос: %1$s</string>
+	<string name="info_storage_total">Құрылғының жалпы көлемі: %1$s</string>
+	<string name="title_downloaded_albums">Жүктелген альбомдар</string>
+	<string name="title_downloaded_songs">Жүктелген әндер</string>
+	<string name="info_no_downloads">Әзірге ештеңе жүктелмеген</string>
+	<string name="info_hold_to_delete">Жою үшін элементті басып тұрыңыз</string>
+	<string name="info_album_downloaded_progress">%2$d әннің %1$d-і · %3$s</string>
+	<string name="title_delete_download">Жүктеуді жою керек пе?</string>
+	<string name="title_delete_downloaded_album">Жүктелген альбомды жою керек пе?</string>
+	<string name="info_delete_download_description">«%1$s» жүктелген файлдары осы құрылғыдан жойылады.</string>
 </resources>

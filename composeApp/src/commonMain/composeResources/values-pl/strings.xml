@@ -70,8 +70,8 @@
     <string name="subtitle_about">Informacje o aplikacji, wersji i licencjach</string>
     <string name="subtitle_playlist">Playlista</string>
     <string name="subtitle_enable_scrobbling">Scrobbluj odtwarzane utwory do serwera Navidrome</string>
-    <string name="subtitle_gapless_playback">Eksperymentalne. Wymaga restartu aplikacji. Może wywołać konflikt z funkcją odciążania audio na niektórych urządzeniach</string>
-    <string name="subtitle_audio_offload">Eksperymentalne. Wymaga restartu aplikacji. Może wywołać konflikt z funkcją ciągłego odtwarzania na niektórych urządzeniach</string>
+    <string name="subtitle_gapless_playback">Wymaga restartu aplikacji. Może wywołać konflikt z funkcją odciążania audio na niektórych urządzeniach</string>
+    <string name="subtitle_audio_offload">Wymaga restartu aplikacji. Może wywołać konflikt z funkcją ciągłego odtwarzania na niektórych urządzeniach</string>
     <string name="subtitle_now_playing_background_style">Wybierz statyczny, jeżeli masz problemy z wydajnością</string>
     <string name="option_now_playing_background_style_static">Statyczny</string>
     <string name="title_starred">Ulubione</string>
@@ -511,4 +511,18 @@
 	<string name="info_equalizer_waiting">Ustawienia zostaną zastosowane po rozpoczęciu odtwarzania lokalnego.</string>
 	<string name="info_equalizer_no_session">Częstotliwości i wzmocnienie pojawią się po utworzeniu lokalnej sesji audio.</string>
 	<string name="action_equalizer_reset_flat">Resetuj / Flat</string>
+	<string name="title_download_manager">Menedżer pobierania</string>
+	<string name="subtitle_download_manager">Przeglądaj i usuwaj pobrane albumy i utwory</string>
+	<string name="title_storage_usage">Pamięć</string>
+	<string name="info_storage_used_by_downloads">Zajęte przez pobrane: %1$s</string>
+	<string name="info_storage_free">Wolne: %1$s</string>
+	<string name="info_storage_total">Łącznie na urządzeniu: %1$s</string>
+	<string name="title_downloaded_albums">Pobrane albumy</string>
+	<string name="title_downloaded_songs">Pobrane utwory</string>
+	<string name="info_no_downloads">Nic jeszcze nie pobrano</string>
+	<string name="info_hold_to_delete">Przytrzymaj element, aby go usunąć</string>
+	<string name="info_album_downloaded_progress">%1$d z %2$d utworów · %3$s</string>
+	<string name="title_delete_download">Usunąć pobrane?</string>
+	<string name="title_delete_downloaded_album">Usunąć pobrany album?</string>
+	<string name="info_delete_download_description">Pobrane pliki „%1$s” zostaną usunięte z tego urządzenia.</string>
 </resources>

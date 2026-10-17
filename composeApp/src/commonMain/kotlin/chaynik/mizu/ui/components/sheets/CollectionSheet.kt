@@ -26,20 +26,14 @@ import androidx.compose.ui.unit.dp
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.action_add_to_playlist
 import mizu.composeapp.generated.resources.action_add_to_queue
-import mizu.composeapp.generated.resources.action_cancel_download
 import mizu.composeapp.generated.resources.action_delete
-import mizu.composeapp.generated.resources.action_delete_download
-import mizu.composeapp.generated.resources.action_download
 import mizu.composeapp.generated.resources.action_play_next
 import mizu.composeapp.generated.resources.action_remove_star
-import mizu.composeapp.generated.resources.action_share
 import mizu.composeapp.generated.resources.action_star
 import mizu.composeapp.generated.resources.action_view_artist
 import mizu.composeapp.generated.resources.action_view_on_lastfm
 import mizu.composeapp.generated.resources.action_view_on_musicbrainz
 import mizu.composeapp.generated.resources.count_songs
-import mizu.composeapp.generated.resources.info_click_to_retry
-import mizu.composeapp.generated.resources.info_download_failed
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -54,15 +48,10 @@ import chaynik.mizu.icons.brand.Lastfm
 import chaynik.mizu.icons.brand.Musicbrainz
 import chaynik.mizu.icons.filled.Star
 import chaynik.mizu.icons.outlined.Artist
-import chaynik.mizu.icons.outlined.Close
-import chaynik.mizu.icons.outlined.Delete
-import chaynik.mizu.icons.outlined.Download
-import chaynik.mizu.icons.outlined.DownloadOff
 import chaynik.mizu.icons.outlined.PlaylistAdd
 import chaynik.mizu.icons.outlined.PlaylistRemove
 import chaynik.mizu.icons.outlined.Queue
 import chaynik.mizu.icons.outlined.QueuePlayNext
-import chaynik.mizu.icons.outlined.Share
 import chaynik.mizu.icons.outlined.Star
 import chaynik.mizu.ui.components.common.CoverArt
 import chaynik.mizu.ui.components.common.MarqueeText
@@ -144,6 +133,20 @@ fun CollectionSheet(
 			Spacer(Modifier.height(14.dp))
 		}
 
+		val quickActions = rememberQuickActions(
+			onShare = onShare,
+			downloadStatus = downloadStatus,
+			onDownload = onDownloadAll,
+			onCancelDownload = onCancelDownloadAll,
+			onDeleteDownload = onDeleteDownloadAll,
+			downloadEnabled = !collection?.songs.isNullOrEmpty(),
+			onDismissRequest = onDismissRequest
+		)
+		if (quickActions.isNotEmpty()) {
+			QuickActionRow(quickActions)
+			Spacer(Modifier.height(14.dp))
+		}
+
 		HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
 
 		Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -166,19 +169,6 @@ fun CollectionSheet(
 					leadingContent = { Icon(Icons.Brand.Musicbrainz, null) },
 					onClick = {
 						onViewOnMusicBrainz(albumInfo.musicBrainzId)
-						onDismissRequest()
-					},
-					colors = colors,
-					contentPadding = contentPadding
-				)
-			}
-
-			if (onShare != null) {
-				ListItem(
-					content = { Text(stringResource(Res.string.action_share)) },
-					leadingContent = { Icon(Icons.Outlined.Share, null) },
-					onClick = {
-						onShare()
 						onDismissRequest()
 					},
 					colors = colors,
@@ -256,92 +246,6 @@ fun CollectionSheet(
 					},
 					colors = colors,
 					contentPadding = contentPadding
-				)
-			}
-
-			if (downloadStatus != null) {
-				when (downloadStatus) {
-					DownloadStatus.DOWNLOADING -> {
-						ListItem(
-							content = { Text(stringResource(Res.string.action_cancel_download)) },
-							leadingContent = { Icon(Icons.Outlined.Close, null) },
-							onClick = {
-								onCancelDownloadAll?.invoke()
-								onDismissRequest()
-							},
-							colors = colors,
-							contentPadding = contentPadding
-						)
-					}
-
-					DownloadStatus.DOWNLOADED -> {
-						ListItem(
-							content = { Text(stringResource(Res.string.action_delete_download)) },
-							leadingContent = { Icon(Icons.Outlined.Delete, null) },
-							onClick = {
-								onDeleteDownloadAll?.invoke()
-								onDismissRequest()
-							},
-							colors = colors,
-							contentPadding = contentPadding
-						)
-					}
-
-					DownloadStatus.FAILED -> {
-						ListItem(
-							content = {
-								Text(
-									text = stringResource(Res.string.info_download_failed),
-									color = MaterialTheme.colorScheme.error
-								)
-							},
-							supportingContent = {
-								Text(
-									text = stringResource(Res.string.info_click_to_retry),
-									color = MaterialTheme.colorScheme.error,
-									style = MaterialTheme.typography.labelSmall
-								)
-							},
-							leadingContent = {
-								Icon(
-									Icons.Outlined.DownloadOff,
-									null,
-									tint = MaterialTheme.colorScheme.error
-								)
-							},
-							onClick = {
-								onDownloadAll?.invoke()
-								onDismissRequest()
-							},
-							colors = colors,
-							contentPadding = contentPadding
-						)
-					}
-
-					else -> {
-						ListItem(
-							content = { Text(stringResource(Res.string.action_download)) },
-							leadingContent = { Icon(Icons.Outlined.Download, null) },
-							onClick = {
-								onDownloadAll?.invoke()
-								onDismissRequest()
-							},
-							colors = colors,
-							contentPadding = contentPadding
-						)
-					}
-				}
-			} else if (onDownloadAll != null) {
-				ListItem(
-					content = { Text(stringResource(Res.string.action_download)) },
-					leadingContent = { Icon(Icons.Outlined.Download, null) },
-					onClick = {
-						onDownloadAll()
-						onDismissRequest()
-					},
-					colors = colors,
-					contentPadding = contentPadding,
-					enabled = !collection?.songs.isNullOrEmpty()
 				)
 			}
 

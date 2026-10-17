@@ -153,8 +153,8 @@
     <string name="title_layout">Layout</string>
     <string name="subtitle_playback">Comportamento do audio, scrobbling, letras</string>
     <string name="subtitle_developer">Depuração e testes</string>
-    <string name="subtitle_gapless_playback">Experimental. Requer reinicialização do aplicativo. Pode entrar em conflito com o offload de áudio em alguns dispositivos</string>
-    <string name="subtitle_audio_offload">Experimental. Requer reinicialização do aplicativo. Pode conflitar com a reprodução sem intervalos em alguns dispositivos</string>
+    <string name="subtitle_gapless_playback">Requer reinicialização do aplicativo. Pode entrar em conflito com o offload de áudio em alguns dispositivos</string>
+    <string name="subtitle_audio_offload">Requer reinicialização do aplicativo. Pode conflitar com a reprodução sem intervalos em alguns dispositivos</string>
     <string name="subtitle_now_playing_background_style">Escolha estático se tiver problemas de desempenho</string>
     <string name="option_now_playing_background_style">Estilo do plano de fundo</string>
     <string name="option_now_playing_background_style_static">Estático</string>
@@ -500,4 +500,18 @@
 	<string name="info_equalizer_waiting">As configurações serão aplicadas após o início da reprodução local.</string>
 	<string name="info_equalizer_no_session">As frequências e o ganho aparecerão após a criação de uma sessão de áudio local.</string>
 	<string name="action_equalizer_reset_flat">Redefinir / Flat</string>
+	<string name="title_download_manager">Gestor de transferências</string>
+	<string name="subtitle_download_manager">Ver e eliminar álbuns e músicas transferidos</string>
+	<string name="title_storage_usage">Armazenamento</string>
+	<string name="info_storage_used_by_downloads">Ocupado por transferências: %1$s</string>
+	<string name="info_storage_free">Livre: %1$s</string>
+	<string name="info_storage_total">Total do dispositivo: %1$s</string>
+	<string name="title_downloaded_albums">Álbuns transferidos</string>
+	<string name="title_downloaded_songs">Músicas transferidas</string>
+	<string name="info_no_downloads">Ainda nada foi transferido</string>
+	<string name="info_hold_to_delete">Prima e mantenha um item para o eliminar</string>
+	<string name="info_album_downloaded_progress">%1$d de %2$d músicas · %3$s</string>
+	<string name="title_delete_download">Eliminar transferência?</string>
+	<string name="title_delete_downloaded_album">Eliminar álbum transferido?</string>
+	<string name="info_delete_download_description">Os ficheiros transferidos de «%1$s» serão removidos deste dispositivo.</string>
 </resources>

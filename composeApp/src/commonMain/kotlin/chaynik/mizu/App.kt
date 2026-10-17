@@ -95,6 +95,7 @@ import chaynik.mizu.ui.screens.settings.SettingsAppearanceScreen
 import chaynik.mizu.ui.screens.settings.SettingsCustomHeadersScreen
 import chaynik.mizu.ui.screens.settings.SettingsDataStorageScreen
 import chaynik.mizu.ui.screens.settings.SettingsDeveloperScreen
+import chaynik.mizu.ui.screens.settings.SettingsDownloadManagerScreen
 import chaynik.mizu.ui.screens.settings.SettingsDownloadQualityScreen
 import chaynik.mizu.ui.screens.settings.SettingsHomeScreen
 import chaynik.mizu.ui.screens.settings.SettingsLogsScreen
@@ -404,6 +405,9 @@ private fun entryProvider(
 		}
 		entry<Screen.Settings.DownloadQuality> {
 			SettingsDownloadQualityScreen()
+		}
+		entry<Screen.Settings.DownloadManager> {
+			SettingsDownloadManagerScreen()
 		}
 		entry<Screen.Settings.Logs> {
 			SettingsLogsScreen()

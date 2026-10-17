@@ -193,8 +193,8 @@
     <string name="subtitle_playback">Параметры звука, история воспроизведения</string>
     <string name="subtitle_developer">Отладка, тестирование</string>
     <string name="subtitle_enable_scrobbling">Отправлять историю прослушивания на ваш сервер Navidrome</string>
-    <string name="subtitle_gapless_playback">Экспериментальная функция. Требуется перезапуск приложения. На некоторых устройствах может возникать конфликт при выносе аудиообработки</string>
-    <string name="subtitle_audio_offload">Экспериментальная функция. Требуется перезапуск приложения. Может конфликтовать с режимом воспроизведения без пропусков</string>
+    <string name="subtitle_gapless_playback">Требуется перезапуск приложения. На некоторых устройствах может возникать конфликт при выносе аудиообработки</string>
+    <string name="subtitle_audio_offload">Требуется перезапуск приложения. Может конфликтовать с режимом воспроизведения без пропусков</string>
     <string name="subtitle_now_playing_background_style">Выберите статический, если у вас есть проблемы с производительностью</string>
     <string name="option_now_playing_background_style">Стиль фона</string>
     <string name="option_now_playing_background_style_static">Статический</string>
@@ -504,4 +504,18 @@
 	<string name="info_equalizer_waiting">Настройки применятся после запуска локального воспроизведения.</string>
 	<string name="info_equalizer_no_session">Частоты и усиление появятся после создания локальной аудиосессии.</string>
 	<string name="action_equalizer_reset_flat">Сбросить / Flat</string>
+	<string name="title_download_manager">Менеджер загрузок</string>
+	<string name="subtitle_download_manager">Просмотр и удаление загруженных альбомов и треков</string>
+	<string name="title_storage_usage">Хранилище</string>
+	<string name="info_storage_used_by_downloads">Занято загрузками: %1$s</string>
+	<string name="info_storage_free">Свободно: %1$s</string>
+	<string name="info_storage_total">Всего на устройстве: %1$s</string>
+	<string name="title_downloaded_albums">Загруженные альбомы</string>
+	<string name="title_downloaded_songs">Загруженные треки</string>
+	<string name="info_no_downloads">Пока ничего не загружено</string>
+	<string name="info_hold_to_delete">Удерживайте элемент, чтобы удалить его</string>
+	<string name="info_album_downloaded_progress">%1$d из %2$d треков · %3$s</string>
+	<string name="title_delete_download">Удалить загрузку?</string>
+	<string name="title_delete_downloaded_album">Удалить загруженный альбом?</string>
+	<string name="info_delete_download_description">Загруженные файлы «%1$s» будут удалены с этого устройства.</string>
 </resources>

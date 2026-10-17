@@ -40,8 +40,8 @@
 	<string name="subtitle_developer">التشخيص والاختبارات</string>
 	<string name="subtitle_about">معلومات التطبيق، الإصدار، التراخيص</string>
 	<string name="subtitle_playlist">قائمة التشغيل</string>
-	<string name="subtitle_gapless_playback">تجريبي. يتطلب إعادة تشغيل التطبيق. قد يتعارض مع Audio Offload على بعض الأجهزة</string>
-	<string name="subtitle_audio_offload">تجريبي. يتطلب إعادة تشغيل التطبيق. قد يتعارض مع التشغيل بلا فواصل على بعض الأجهزة</string>
+	<string name="subtitle_gapless_playback">يتطلب إعادة تشغيل التطبيق. قد يتعارض مع Audio Offload على بعض الأجهزة</string>
+	<string name="subtitle_audio_offload">يتطلب إعادة تشغيل التطبيق. قد يتعارض مع التشغيل بلا فواصل على بعض الأجهزة</string>
 	<string name="subtitle_enable_scrobbling">إرسال بيانات Scrobble للمقاطع المشغلة إلى خادم Navidrome</string>
 	<string name="subtitle_now_playing_background_style">اختر النمط الثابت إذا واجهت مشكلات في الأداء</string>
 	<string name="option_now_playing_background_style">نمط الخلفية</string>
@@ -515,4 +515,18 @@
 	<string name="info_equalizer_waiting">سيتم تطبيق الإعدادات بعد بدء التشغيل المحلي.</string>
 	<string name="info_equalizer_no_session">ستظهر الترددات ومستويات التضخيم بعد إنشاء جلسة صوت محلية.</string>
 	<string name="action_equalizer_reset_flat">إعادة الضبط / Flat</string>
+	<string name="title_download_manager">مدير التنزيلات</string>
+	<string name="subtitle_download_manager">عرض الألبومات والأغاني المنزّلة وحذفها</string>
+	<string name="title_storage_usage">التخزين</string>
+	<string name="info_storage_used_by_downloads">المساحة المستخدمة بالتنزيلات: %1$s</string>
+	<string name="info_storage_free">المتاح: %1$s</string>
+	<string name="info_storage_total">إجمالي الجهاز: %1$s</string>
+	<string name="title_downloaded_albums">الألبومات المنزّلة</string>
+	<string name="title_downloaded_songs">الأغاني المنزّلة</string>
+	<string name="info_no_downloads">لم يتم تنزيل أي شيء بعد</string>
+	<string name="info_hold_to_delete">اضغط مطولًا على عنصر لحذفه</string>
+	<string name="info_album_downloaded_progress">%1$d من %2$d أغنية · %3$s</string>
+	<string name="title_delete_download">حذف التنزيل؟</string>
+	<string name="title_delete_downloaded_album">حذف الألبوم المنزّل؟</string>
+	<string name="info_delete_download_description">سيتم حذف الملفات المنزّلة لـ «%1$s» من هذا الجهاز.</string>
 </resources>

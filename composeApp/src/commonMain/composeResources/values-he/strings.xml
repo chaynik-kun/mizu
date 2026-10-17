@@ -87,8 +87,8 @@
 	<string name="subtitle_about">מידע על אפליקציה, גרסה, רישיונות</string>
 	<string name="subtitle_playlist">רשימת השמעה</string>
 	<string name="subtitle_enable_scrobbling">שלח דיווחי Scrobble על רצועות שהושמעו לשרת Navidrome שלך</string>
-	<string name="subtitle_gapless_playback">ניסיוני. דורש הפעלה מחדש של האפליקציה. עלול להתנגש עם Audio Offload במכשירים מסוימים</string>
-	<string name="subtitle_audio_offload">נִסיוֹנִי. דורש הפעלה מחדש של האפליקציה. עלול להתנגש עם השמעה ללא פערים במכשירים מסוימים</string>
+	<string name="subtitle_gapless_playback">דורש הפעלה מחדש של האפליקציה. עלול להתנגש עם Audio Offload במכשירים מסוימים</string>
+	<string name="subtitle_audio_offload">דורש הפעלה מחדש של האפליקציה. עלול להתנגש עם השמעה ללא פערים במכשירים מסוימים</string>
 	<string name="subtitle_now_playing_background_style">בחר סטטי אם יש לך בעיות ביצועים</string>
 	<string name="subtitle_offline_mode">מכתיב מתי האפליקציה צריכה לעבור למצב לא מקוון. דורש הפעלה מחדש של האפליקציה</string>
 	<string name="subtitle_streaming_quality">התאם את איכות המוזיקה המוזרמת</string>
@@ -490,4 +490,18 @@
 	<string name="info_equalizer_waiting">ההגדרות יחולו לאחר תחילת השמעה מקומית.</string>
 	<string name="info_equalizer_no_session">התדרים וההגבר יופיעו לאחר יצירת סשן שמע מקומי.</string>
 	<string name="action_equalizer_reset_flat">איפוס / Flat</string>
+	<string name="title_download_manager">מנהל ההורדות</string>
+	<string name="subtitle_download_manager">הצגה ומחיקה של אלבומים ושירים שהורדו</string>
+	<string name="title_storage_usage">אחסון</string>
+	<string name="info_storage_used_by_downloads">תפוס על ידי הורדות: %1$s</string>
+	<string name="info_storage_free">פנוי: %1$s</string>
+	<string name="info_storage_total">סה״כ במכשיר: %1$s</string>
+	<string name="title_downloaded_albums">אלבומים שהורדו</string>
+	<string name="title_downloaded_songs">שירים שהורדו</string>
+	<string name="info_no_downloads">עדיין לא הורד דבר</string>
+	<string name="info_hold_to_delete">לחצו לחיצה ארוכה על פריט כדי למחוק אותו</string>
+	<string name="info_album_downloaded_progress">%1$d מתוך %2$d שירים · %3$s</string>
+	<string name="title_delete_download">למחוק את ההורדה?</string>
+	<string name="title_delete_downloaded_album">למחוק את האלבום שהורד?</string>
+	<string name="info_delete_download_description">הקבצים שהורדו של \"%1$s\" יוסרו ממכשיר זה.</string>
 </resources>

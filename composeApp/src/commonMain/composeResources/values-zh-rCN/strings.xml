@@ -38,8 +38,8 @@
     <string name="subtitle_about">应用信息、版本与许可证</string>
     <string name="subtitle_playlist">播放列表</string>
     <string name="subtitle_enable_scrobbling">将播放记录同步到 Navidrome 服务器</string>
-    <string name="subtitle_gapless_playback">实验性功能。需要重启应用。可能在某些设备上与音频卸载冲突</string>
-    <string name="subtitle_audio_offload">实验性功能。需要重启应用。可能在某些设备上与无缝播放冲突</string>
+    <string name="subtitle_gapless_playback">需要重启应用。可能在某些设备上与音频卸载冲突</string>
+    <string name="subtitle_audio_offload">需要重启应用。可能在某些设备上与无缝播放冲突</string>
     <string name="subtitle_now_playing_background_style">若有性能问题，请选择静态</string>
     <string name="option_now_playing_background_style">背景样式</string>
     <string name="option_now_playing_background_style_static">静态</string>
@@ -487,4 +487,18 @@
 	<string name="info_equalizer_waiting">设置将在本地播放开始后应用。</string>
 	<string name="info_equalizer_no_session">创建本地音频会话后，将显示频率和增益。</string>
 	<string name="action_equalizer_reset_flat">重置 / Flat</string>
+	<string name="title_download_manager">下载管理</string>
+	<string name="subtitle_download_manager">查看并删除已下载的专辑和歌曲</string>
+	<string name="title_storage_usage">存储空间</string>
+	<string name="info_storage_used_by_downloads">下载占用：%1$s</string>
+	<string name="info_storage_free">可用：%1$s</string>
+	<string name="info_storage_total">设备总容量：%1$s</string>
+	<string name="title_downloaded_albums">已下载的专辑</string>
+	<string name="title_downloaded_songs">已下载的歌曲</string>
+	<string name="info_no_downloads">尚未下载任何内容</string>
+	<string name="info_hold_to_delete">长按项目即可删除</string>
+	<string name="info_album_downloaded_progress">%1$d/%2$d 首歌曲 · %3$s</string>
+	<string name="title_delete_download">删除下载？</string>
+	<string name="title_delete_downloaded_album">删除已下载的专辑？</string>
+	<string name="info_delete_download_description">“%1$s”的已下载文件将从此设备中移除。</string>
 </resources>

@@ -43,7 +43,9 @@ import chaynik.mizu.ui.components.layouts.TopBarButton
 @Composable
 fun SettingsLogsScreen() {
 	val logManager = koinInject<LogManager>()
-	val logs = logManager.logs
+	// copy: the manager mutates its list from another thread, and LazyColumn
+	// reads items lazily, so a live list can shrink between size and get()
+	val logs = logManager.logs.toList()
 	val listState = rememberLazyListState()
 
 	DisposableEffect(Unit) {

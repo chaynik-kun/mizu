@@ -143,6 +143,18 @@ fun LibraryScreenContent(
 	val radioCardWidth: Dp = if (adaptive) cardWidth + 20.dp else 200.dp
 	val albumSectionLimit = if (adaptive) 20 else 10
 	val randomTracks = homeRandomTracks(randomSongsState.data.orEmpty())
+	val albumSelection = HomeAlbumSelection(
+		selectedAlbum = selectedAlbum,
+		starred = selectedAlbumIsStarred,
+		rating = selectedAlbumRating,
+		onSelect = onSelectAlbum,
+		onDeselect = onClearAlbumSelection,
+		onSetStarred = onStarSelectedAlbum,
+		onSetRating = onRateSelectedAlbum,
+		onSetShareId = onSetShareId,
+		onPlayNext = onPlayAlbumNext,
+		onAddToQueue = onAddAlbumToQueue
+	)
 	LazyVerticalGrid(
 		modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
 		columns = if (adaptive) GridCells.Adaptive(gridItemSize.dp) else GridCells.Fixed(2),
@@ -218,11 +230,11 @@ fun LibraryScreenContent(
 			)
 		}
 				}
-				HomeSection.NewReleases -> homeAlbumSection(section.title, DomainAlbumListType.Year, releaseAlbumsState, cardWidth, albumSectionLimit)
-				HomeSection.RecentlyPlayed -> homeAlbumSection(section.title, DomainAlbumListType.Recent, recentAlbumsState, cardWidth, albumSectionLimit)
-				HomeSection.RandomAlbums -> homeAlbumSection(section.title, DomainAlbumListType.Random, randomAlbumsState, cardWidth, albumSectionLimit)
-				HomeSection.FrequentlyPlayed -> homeAlbumSection(section.title, DomainAlbumListType.Frequent, frequentAlbumsState, cardWidth, albumSectionLimit)
-				HomeSection.FavoriteAlbums -> homeAlbumSection(section.title, DomainAlbumListType.Starred, favoriteAlbumsState, cardWidth, albumSectionLimit)
+				HomeSection.NewReleases -> homeAlbumSection(section.title, DomainAlbumListType.Year, releaseAlbumsState, cardWidth, albumSectionLimit, albumSelection)
+				HomeSection.RecentlyPlayed -> homeAlbumSection(section.title, DomainAlbumListType.Recent, recentAlbumsState, cardWidth, albumSectionLimit, albumSelection)
+				HomeSection.RandomAlbums -> homeAlbumSection(section.title, DomainAlbumListType.Random, randomAlbumsState, cardWidth, albumSectionLimit, albumSelection)
+				HomeSection.FrequentlyPlayed -> homeAlbumSection(section.title, DomainAlbumListType.Frequent, frequentAlbumsState, cardWidth, albumSectionLimit, albumSelection)
+				HomeSection.FavoriteAlbums -> homeAlbumSection(section.title, DomainAlbumListType.Starred, favoriteAlbumsState, cardWidth, albumSectionLimit, albumSelection)
 				HomeSection.FavoriteArtists -> homeDestinationRow(
 					section.title,
 					Screen.ArtistList(true, DomainArtistListType.Starred)
@@ -316,42 +328,49 @@ fun LibraryScreenContent(
 	}
 }
 
+private class HomeAlbumSelection(
+	val selectedAlbum: DomainAlbum?,
+	val starred: Boolean,
+	val rating: Int,
+	val onSelect: (DomainAlbum) -> Unit,
+	val onDeselect: () -> Unit,
+	val onSetStarred: (Boolean) -> Unit,
+	val onSetRating: (Int) -> Unit,
+	val onSetShareId: (String) -> Unit,
+	val onPlayNext: () -> Unit,
+	val onAddToQueue: () -> Unit
+)
+
 private fun androidx.compose.foundation.lazy.grid.LazyGridScope.homeAlbumSection(
 	title: StringResource,
 	listType: DomainAlbumListType,
 	state: UiState<ImmutableList<DomainAlbum>>,
 	cardWidth: Dp = 150.dp,
-	limit: Int = 10
+	limit: Int = 10,
+	selection: HomeAlbumSelection
 ) {
 	header(title, destination = Screen.AlbumList(true, listType), active = true, sectionKey = listType)
 	item(key = "$listType:content", span = { GridItemSpan(maxLineSpan) }) {
-		val backStack = LocalNavStack.current
 		LazyRow(
 			contentPadding = PaddingValues(horizontal = 16.dp),
 			horizontalArrangement = Arrangement.spacedBy(12.dp)
 		) {
 			items(state.data.orEmpty().take(limit), key = { it.id }) { album ->
-				Column(
-					modifier = Modifier.width(cardWidth).clickable {
-						backStack.add(Screen.CollectionDetail(album.id, "home"))
-					}
-				) {
-					CoverArt(
-						modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-						coverArtId = album.coverArtId
-					)
-					Text(
-						text = album.name,
-						style = MaterialTheme.typography.titleSmallEmphasized,
-						maxLines = 2
-					)
-					Text(
-						text = album.artistName,
-						style = MaterialTheme.typography.bodySmall,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						maxLines = 2
-					)
-				}
+				AlbumListScreenItem(
+					modifier = Modifier.width(cardWidth),
+					tab = "home",
+					album = album,
+					selected = album == selection.selectedAlbum,
+					starred = selection.starred,
+					rating = selection.rating,
+					onSelect = { selection.onSelect(album) },
+					onDeselect = selection.onDeselect,
+					onSetStarred = selection.onSetStarred,
+					onSetShareId = selection.onSetShareId,
+					onPlayNext = selection.onPlayNext,
+					onAddToQueue = selection.onAddToQueue,
+					onSetRating = selection.onSetRating
+				)
 			}
 		}
 	}

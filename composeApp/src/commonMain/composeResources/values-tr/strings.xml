@@ -209,8 +209,8 @@
 	<string name="subtitle_data_storage">Eşitlemeyi yönet, ağ kullanımı, ve önbellek</string>
 	<string name="subtitle_trigger_sync">Kütüphanenin tamamının hemen indirilmesini zorla</string>
 	<string name="subtitle_developer">Hata ayıklama, test etme</string>
-	<string name="subtitle_gapless_playback">Deneyseldir. Uygulamanın yeniden başlatılmasını gerektirir. Bazı cihazlarda ses yük boşaltma (audio offload) özelliği ile çakışabilir.</string>
-	<string name="subtitle_audio_offload">Deneyseldir. Uygulamanın yeniden başlatılmasını gerektirir. Bazı cihazlarda kesintisiz çalma ile çakışabilir</string>
+	<string name="subtitle_gapless_playback">Uygulamanın yeniden başlatılmasını gerektirir. Bazı cihazlarda ses yük boşaltma (audio offload) özelliği ile çakışabilir.</string>
+	<string name="subtitle_audio_offload">Uygulamanın yeniden başlatılmasını gerektirir. Bazı cihazlarda kesintisiz çalma ile çakışabilir</string>
 	<string name="subtitle_now_playing_background_style">Performans sorunları yaşıyorsanız statik seçeneğini seçin</string>
 	<string name="subtitle_check_for_updates">Bazı güncellemeler önemli hata düzeltmeleri içerdiğinden, bu seçeneği açık bırakmanız önerilir</string>
 	<string name="option_now_playing_slider_style_flat">Düz</string>
@@ -496,4 +496,18 @@
 	<string name="info_equalizer_waiting">Yerel oynatma başladıktan sonra ayarlar geçerli olacaktır.</string>
 	<string name="info_equalizer_no_session">Yerel bir ses oturumu oluşturulduktan sonra frekanslar ve kazanç görünecektir.</string>
 	<string name="action_equalizer_reset_flat">Sıfırla / Flat</string>
+	<string name="title_download_manager">İndirme yöneticisi</string>
+	<string name="subtitle_download_manager">İndirilen albümleri ve şarkıları görüntüleyin ve silin</string>
+	<string name="title_storage_usage">Depolama</string>
+	<string name="info_storage_used_by_downloads">İndirmelerin kullandığı: %1$s</string>
+	<string name="info_storage_free">Boş: %1$s</string>
+	<string name="info_storage_total">Cihaz toplamı: %1$s</string>
+	<string name="title_downloaded_albums">İndirilen albümler</string>
+	<string name="title_downloaded_songs">İndirilen şarkılar</string>
+	<string name="info_no_downloads">Henüz hiçbir şey indirilmedi</string>
+	<string name="info_hold_to_delete">Silmek için bir öğeye basılı tutun</string>
+	<string name="info_album_downloaded_progress">%2$d şarkıdan %1$d · %3$s</string>
+	<string name="title_delete_download">İndirme silinsin mi?</string>
+	<string name="title_delete_downloaded_album">İndirilen albüm silinsin mi?</string>
+	<string name="info_delete_download_description">\"%1$s\" için indirilen dosyalar bu cihazdan kaldırılacak.</string>
 </resources>

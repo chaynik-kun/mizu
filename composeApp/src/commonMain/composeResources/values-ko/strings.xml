@@ -87,8 +87,8 @@
 	<string name="subtitle_about">앱 정보, 버전, 라이선스</string>
 	<string name="subtitle_playlist">재생목록</string>
 	<string name="subtitle_enable_scrobbling">재생한 트랙의 scrobble 정보를 Navidrome 서버로 전송</string>
-	<string name="subtitle_gapless_playback">실험적입니다. 애플리케이션을 다시 시작해야 합니다. 일부 장치에서 오디오 오프로드와 충돌할 수 있음</string>
-	<string name="subtitle_audio_offload">실험적입니다. 애플리케이션을 다시 시작해야 합니다. 일부 장치에서 끊김 없는 재생과 충돌할 수 있음</string>
+	<string name="subtitle_gapless_playback">애플리케이션을 다시 시작해야 합니다. 일부 장치에서 오디오 오프로드와 충돌할 수 있음</string>
+	<string name="subtitle_audio_offload">애플리케이션을 다시 시작해야 합니다. 일부 장치에서 끊김 없는 재생과 충돌할 수 있음</string>
 	<string name="subtitle_now_playing_background_style">성능 문제가 있는 경우 정적을 선택하십시오.</string>
 	<string name="subtitle_offline_mode">앱이 오프라인 모드로 전환되어야 하는 시기를 지정합니다. 애플리케이션을 다시 시작해야 합니다.</string>
 	<string name="subtitle_streaming_quality">스트리밍된 음악의 품질 조정</string>
@@ -490,4 +490,18 @@
 	<string name="info_equalizer_waiting">로컬 재생이 시작된 후에 설정이 적용됩니다.</string>
 	<string name="info_equalizer_no_session">주파수와 게인은 로컬 오디오 세션이 생성된 후에 나타납니다.</string>
 	<string name="action_equalizer_reset_flat">초기화 / Flat</string>
+	<string name="title_download_manager">다운로드 관리자</string>
+	<string name="subtitle_download_manager">다운로드한 앨범과 곡을 확인하고 삭제합니다</string>
+	<string name="title_storage_usage">저장공간</string>
+	<string name="info_storage_used_by_downloads">다운로드 사용량: %1$s</string>
+	<string name="info_storage_free">여유 공간: %1$s</string>
+	<string name="info_storage_total">기기 전체: %1$s</string>
+	<string name="title_downloaded_albums">다운로드한 앨범</string>
+	<string name="title_downloaded_songs">다운로드한 곡</string>
+	<string name="info_no_downloads">아직 다운로드한 항목이 없습니다</string>
+	<string name="info_hold_to_delete">항목을 길게 눌러 삭제하세요</string>
+	<string name="info_album_downloaded_progress">%2$d곡 중 %1$d곡 · %3$s</string>
+	<string name="title_delete_download">다운로드를 삭제할까요?</string>
+	<string name="title_delete_downloaded_album">다운로드한 앨범을 삭제할까요?</string>
+	<string name="info_delete_download_description">\"%1$s\"의 다운로드한 파일이 이 기기에서 삭제됩니다.</string>
 </resources>

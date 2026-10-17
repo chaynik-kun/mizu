@@ -22,6 +22,7 @@ import chaynik.mizu.ui.screens.search.viewmodels.SearchViewModel
 import chaynik.mizu.ui.screens.settings.viewmodels.LyricsPriorityViewModel
 import chaynik.mizu.ui.screens.settings.viewmodels.NavtabsViewModel
 import chaynik.mizu.ui.screens.settings.viewmodels.SettingsDataStorageViewModel
+import chaynik.mizu.ui.screens.settings.viewmodels.SettingsDownloadManagerViewModel
 import chaynik.mizu.ui.screens.share.viewmodels.ShareDialogViewModel
 import chaynik.mizu.ui.screens.share.viewmodels.ShareListViewModel
 import chaynik.mizu.ui.screens.song.viewmodels.SongDetailViewModel
@@ -93,6 +94,7 @@ val viewModelModule = module {
 	}
 	viewModelOf(::SongDetailViewModel)
 	viewModelOf(::SettingsDataStorageViewModel)
+	viewModelOf(::SettingsDownloadManagerViewModel)
 	viewModel { params ->
 		NowPlayingViewModel(
 			player = params.get(),

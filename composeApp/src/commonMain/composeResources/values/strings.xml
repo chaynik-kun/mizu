@@ -99,8 +99,8 @@
 	<string name="subtitle_about">App info, version, licenses</string>
 	<string name="subtitle_playlist">Playlist</string>
 	<string name="subtitle_enable_scrobbling">Scrobble played tracks to your Navidrome server</string>
-	<string name="subtitle_gapless_playback">Experimental. Requires application restart. May conflict with audio offload on some devices</string>
-	<string name="subtitle_audio_offload">Experimental. Requires application restart. May conflict with gapless playback on some devices</string>
+	<string name="subtitle_gapless_playback">Requires application restart. May conflict with audio offload on some devices</string>
+	<string name="subtitle_audio_offload">Requires application restart. May conflict with gapless playback on some devices</string>
 	<string name="subtitle_now_playing_background_style">Choose static if you have performance issues</string>
 	<string name="subtitle_offline_mode">Dictates when the app should go in an offline mode. Requires application restart</string>
 	<string name="subtitle_streaming_quality">Adjust the quality of streamed music</string>
@@ -503,4 +503,18 @@
 	<string name="info_equalizer_waiting">Settings will apply after local playback starts.</string>
 	<string name="info_equalizer_no_session">Frequencies and gain will appear after a local audio session is created.</string>
 	<string name="action_equalizer_reset_flat">Reset / Flat</string>
+	<string name="title_download_manager">Download manager</string>
+	<string name="subtitle_download_manager">View and delete downloaded albums and songs</string>
+	<string name="title_storage_usage">Storage</string>
+	<string name="info_storage_used_by_downloads">Used by downloads: %1$s</string>
+	<string name="info_storage_free">Free: %1$s</string>
+	<string name="info_storage_total">Device total: %1$s</string>
+	<string name="title_downloaded_albums">Downloaded albums</string>
+	<string name="title_downloaded_songs">Downloaded songs</string>
+	<string name="info_no_downloads">Nothing downloaded yet</string>
+	<string name="info_hold_to_delete">Press and hold an item to delete it</string>
+	<string name="info_album_downloaded_progress">%1$d of %2$d songs · %3$s</string>
+	<string name="title_delete_download">Delete download?</string>
+	<string name="title_delete_downloaded_album">Delete downloaded album?</string>
+	<string name="info_delete_download_description">The downloaded files for \"%1$s\" will be removed from this device.</string>
 </resources>

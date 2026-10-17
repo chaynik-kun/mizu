@@ -97,6 +97,7 @@ fun SongRow(
 	val isExplicit = song.explicitStatus == DomainExplicitStatus.Explicit
 		&& preferenceManager.explicitContentPlayback != ExplicitContentPlayback.Allowed
 	val maybeUnavailable = !isOnline && !isDownloaded && !isCached
+	val hapticLongClick = rememberHapticLongClick(onLongClick)
 
 	ListItem(
 		modifier = modifier
@@ -104,7 +105,7 @@ fun SongRow(
 			.alpha(if (isExplicit) .5f else 1f)
 			.combinedClickable(
 				onClick = onClick,
-				onLongClick = onLongClick,
+				onLongClick = hapticLongClick,
 				enabled = !isExplicit
 			),
 		headlineContent = {

@@ -142,8 +142,8 @@
 	<string name="title_layout">Disposizione</string>
     <string name="subtitle_playback">Comportamento audio, scrobbling</string>
 	<string name="subtitle_developer">Debug e test</string>
-    <string name="subtitle_gapless_playback">Sperimentale. Richiede il riavvio dell’applicazione. Potrebbe entrare in conflitto con Audio Offload su alcuni dispositivi</string>
-    <string name="subtitle_audio_offload">Sperimentale. Richiede il riavvio dell’applicazione. Potrebbe entrare in conflitto con la riproduzione gapless su alcuni dispositivi</string>
+    <string name="subtitle_gapless_playback">Richiede il riavvio dell’applicazione. Potrebbe entrare in conflitto con Audio Offload su alcuni dispositivi</string>
+    <string name="subtitle_audio_offload">Richiede il riavvio dell’applicazione. Potrebbe entrare in conflitto con la riproduzione gapless su alcuni dispositivi</string>
     <string name="subtitle_now_playing_background_style">Scegli statico se hai problemi con le performance</string>
     <string name="option_now_playing_background_style">Stile sfondo</string>
     <string name="option_now_playing_background_style_static">Statico</string>
@@ -504,4 +504,18 @@
 	<string name="info_equalizer_waiting">Le impostazioni verranno applicate dopo l'avvio della riproduzione locale.</string>
 	<string name="info_equalizer_no_session">Le frequenze e il guadagno verranno visualizzati dopo la creazione di una sessione audio locale.</string>
 	<string name="action_equalizer_reset_flat">Ripristina / Flat</string>
+	<string name="title_download_manager">Gestione download</string>
+	<string name="subtitle_download_manager">Visualizza ed elimina album e brani scaricati</string>
+	<string name="title_storage_usage">Archiviazione</string>
+	<string name="info_storage_used_by_downloads">Occupato dai download: %1$s</string>
+	<string name="info_storage_free">Libero: %1$s</string>
+	<string name="info_storage_total">Totale del dispositivo: %1$s</string>
+	<string name="title_downloaded_albums">Album scaricati</string>
+	<string name="title_downloaded_songs">Brani scaricati</string>
+	<string name="info_no_downloads">Ancora nulla di scaricato</string>
+	<string name="info_hold_to_delete">Tieni premuto un elemento per eliminarlo</string>
+	<string name="info_album_downloaded_progress">%1$d di %2$d brani · %3$s</string>
+	<string name="title_delete_download">Eliminare il download?</string>
+	<string name="title_delete_downloaded_album">Eliminare l'album scaricato?</string>
+	<string name="info_delete_download_description">I file scaricati di «%1$s» verranno rimossi da questo dispositivo.</string>
 </resources>

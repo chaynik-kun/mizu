@@ -37,8 +37,8 @@
     <string name="subtitle_about">App informatie, versie en licensies</string>
 	<string name="subtitle_playlist">Afspeellijst</string>
     <string name="subtitle_enable_scrobbling">Scrobble gespeelde liedjes naar jouw Navidrome server</string>
-    <string name="subtitle_gapless_playback">Experimenteel. Vereist het herstarten van de applicatie. Dit kan conflicteren met audio offload op sommige apparaten</string>
-    <string name="subtitle_audio_offload">Experimenteel. Vereist het herstarten van de applicatie. Kan conflicteren met gapless playback op sommige apparaten</string>
+    <string name="subtitle_gapless_playback">Vereist het herstarten van de applicatie. Dit kan conflicteren met audio offload op sommige apparaten</string>
+    <string name="subtitle_audio_offload">Vereist het herstarten van de applicatie. Kan conflicteren met gapless playback op sommige apparaten</string>
     <string name="subtitle_now_playing_background_style">Kies statisch als je prestatieproblemen ondervindt</string>
     <string name="option_now_playing_background_style">Achtergrondstijl</string>
     <string name="option_now_playing_background_style_static">Statisch</string>
@@ -492,4 +492,18 @@
 	<string name="info_equalizer_waiting">De instellingen worden toegepast nadat het lokaal afspelen is gestart.</string>
 	<string name="info_equalizer_no_session">Frequenties en versterking verschijnen nadat een lokale audiosessie is gemaakt.</string>
 	<string name="action_equalizer_reset_flat">Resetten / Flat</string>
+	<string name="title_download_manager">Downloadbeheer</string>
+	<string name="subtitle_download_manager">Gedownloade albums en nummers bekijken en verwijderen</string>
+	<string name="title_storage_usage">Opslag</string>
+	<string name="info_storage_used_by_downloads">Gebruikt door downloads: %1$s</string>
+	<string name="info_storage_free">Vrij: %1$s</string>
+	<string name="info_storage_total">Totaal op apparaat: %1$s</string>
+	<string name="title_downloaded_albums">Gedownloade albums</string>
+	<string name="title_downloaded_songs">Gedownloade nummers</string>
+	<string name="info_no_downloads">Nog niets gedownload</string>
+	<string name="info_hold_to_delete">Houd een item ingedrukt om het te verwijderen</string>
+	<string name="info_album_downloaded_progress">%1$d van %2$d nummers · %3$s</string>
+	<string name="title_delete_download">Download verwijderen?</string>
+	<string name="title_delete_downloaded_album">Gedownload album verwijderen?</string>
+	<string name="info_delete_download_description">De gedownloade bestanden van \"%1$s\" worden van dit apparaat verwijderd.</string>
 </resources>

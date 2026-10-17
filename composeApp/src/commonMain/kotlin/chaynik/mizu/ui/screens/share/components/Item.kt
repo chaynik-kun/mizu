@@ -1,5 +1,6 @@
 package chaynik.mizu.ui.screens.share.components
 
+import chaynik.mizu.ui.components.common.rememberHapticLongClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -135,7 +136,7 @@ fun ShareListScreenItem(
 					onClick = {
 						expanded = true
 					},
-					onLongClick = {
+					onLongClick = rememberHapticLongClick {
 						expanded = true
 					}
 				)

@@ -16,6 +16,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -582,6 +583,7 @@ class AndroidMediaPlayerViewModel(
 	preferenceManager = preferenceManager
 ) {
 	private var controller: MediaController? = null
+	private var consecutivePlaybackErrors = 0
 	private var controllerFuture: ListenableFuture<MediaController>? = null
 
 	private var loadingCollectionId: String? = null
@@ -669,7 +671,10 @@ class AndroidMediaPlayerViewModel(
 					}
 
 					override fun onIsPlayingChanged(isPlaying: Boolean) {
-						if (isPlaying) startProgressLoop()
+						if (isPlaying) {
+							consecutivePlaybackErrors = 0
+							startProgressLoop()
+						}
 						val intent =
 							Intent("${application.packageName}.NOW_PLAYING_UPDATED").apply {
 								setPackage(application.packageName)
@@ -695,6 +700,9 @@ class AndroidMediaPlayerViewModel(
 
 					override fun onPlaybackStateChanged(playbackState: Int) {
 						_uiState.update { it.copy(isLoading = playbackState == Player.STATE_BUFFERING) }
+						if (playbackState == Player.STATE_ENDED) {
+							controller?.let { restartShuffleCycle(it, autoPlay = true) }
+						}
 						updatePlaybackState()
 					}
 
@@ -704,6 +712,26 @@ class AndroidMediaPlayerViewModel(
 
 					override fun onRepeatModeChanged(repeatMode: Int) {
 						_uiState.update { it.copy(repeatMode = repeatMode) }
+					}
+
+					override fun onPlayerError(error: PlaybackException) {
+						// a failed item leaves the player in STATE_IDLE and playback never
+						// advances on its own, so log it and move on to the next item
+						val player = controller ?: return
+						consecutivePlaybackErrors++
+						Logger.e("MediaPlayer", "playback error ${error.errorCodeName} (#$consecutivePlaybackErrors in a row)", error)
+						// every item failing in a row (e.g. offline) -> stop instead of spinning
+						if (consecutivePlaybackErrors > player.mediaItemCount.coerceAtLeast(1)) {
+							consecutivePlaybackErrors = 0
+							return
+						}
+						player.prepare()
+						if (player.hasNextMediaItem()) {
+							player.seekToNextMediaItem()
+						} else {
+							restartShuffleCycle(player, autoPlay = true)
+						}
+						player.play()
 					}
 
 					override fun onTracksChanged(tracks: Tracks) {
@@ -789,28 +817,27 @@ class AndroidMediaPlayerViewModel(
 		val currentSong = _uiState.value.currentSong ?: return
 		if (!isExplicit(currentSong)) return
 		Logger.i("MediaPlayer", "trying to skip unavailable song")
-		val queue = _uiState.value.queue
-		val currentIdx = queue.indexOf(currentSong)
+		val player = controller ?: return
 
-		// look for the next available song, wrapping around, but stop before
-		// we loop back past our own starting point
-		val nextAvailableIdx = (1..queue.size)
-			.map { offset -> (currentIdx + offset) % queue.size }
-			.firstOrNull { index -> !isExplicit(queue[index]) }
-
-		if (nextAvailableIdx == null) {
+		// nothing playable anywhere -> stop instead of looping forever
+		if (_uiState.value.queue.none { !isExplicit(it) }) {
 			Logger.i("MediaPlayer", "pausing because this song is unavailable and there isn't anything to skip to")
-			controller?.pause()
+			player.pause()
 			return
 		}
 
-		if (nextAvailableIdx <= currentIdx) {
+		// follow the player's own order (respects shuffle); queue indices
+		// are in original order and don't match the shuffled timeline.
+		// each transition re-enters this function until a playable song is hit
+		if (player.hasNextMediaItem()) {
+			player.seekToNextMediaItem()
+		} else if (!restartShuffleCycle(player, autoPlay = player.playWhenReady)) {
 			Logger.i("MediaPlayer", "skipping and pausing because the last song in the queue was unavailable")
-			controller?.seekTo(nextAvailableIdx, 0L)
-			controller?.pause()
-		} else {
-			// just skip to the next song
-			controller?.seekTo(nextAvailableIdx, 0L)
+			val firstPlayable = (0 until player.mediaItemCount).firstOrNull { i ->
+				_uiState.value.queue.getOrNull(i)?.let { !isExplicit(it) } == true
+			}
+			if (firstPlayable != null) player.seekTo(firstPlayable, 0L)
+			player.pause()
 		}
 	}
 
@@ -1274,8 +1301,29 @@ class AndroidMediaPlayerViewModel(
 	override fun next() {
 		if (externalPlaybackManager.state.value.activeTarget !is PlaybackTarget.Local) { viewModelScope.launch { externalPlaybackManager.next() }; return }
 		viewModelScope.launch(Dispatchers.Main.immediate) {
-			if (controller?.hasNextMediaItem() == true) controller?.seekToNextMediaItem()
+			val player = controller ?: return@launch
+			if (player.hasNextMediaItem()) {
+				player.seekToNextMediaItem()
+			} else {
+				restartShuffleCycle(player, autoPlay = player.playWhenReady)
+			}
 		}
+	}
+
+	/**
+	 * with shuffle on and repeat off, media3 stops once every track has been
+	 * played once. toggling shuffle off and on builds a fresh shuffle order
+	 * (current item first), so we can keep going indefinitely.
+	 */
+	private fun restartShuffleCycle(player: MediaController, autoPlay: Boolean): Boolean {
+		if (!player.shuffleModeEnabled || player.mediaItemCount <= 1) return false
+		player.shuffleModeEnabled = false
+		player.shuffleModeEnabled = true
+		if (!player.hasNextMediaItem()) return false
+		player.seekToNextMediaItem()
+		if (player.playbackState == Player.STATE_ENDED) player.prepare()
+		if (autoPlay) player.play()
+		return true
 	}
 
 	override fun previous() {

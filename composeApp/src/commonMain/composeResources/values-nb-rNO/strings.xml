@@ -282,8 +282,8 @@
 	<string name="subtitle_playback">Lydadferd og scrobbling</string>
 	<string name="subtitle_developer">Feilsøking, testing</string>
 	<string name="subtitle_enable_scrobbling">Scrobble avspilte spor til Navidrome-serveren</string>
-	<string name="subtitle_gapless_playback">Eksperimentell. Krever omstart av programmet. Kan komme i konflikt med lydavlasting på enkelte enheter</string>
-	<string name="subtitle_audio_offload">Eksperimentell. Krever omstart av programmet. Kan komme i konflikt med gapfri avspilling på enkelte enheter</string>
+	<string name="subtitle_gapless_playback">Krever omstart av programmet. Kan komme i konflikt med lydavlasting på enkelte enheter</string>
+	<string name="subtitle_audio_offload">Krever omstart av programmet. Kan komme i konflikt med gapfri avspilling på enkelte enheter</string>
 	<string name="subtitle_dynamic_theming">Bruk Android-systemfarger på støttede enheter</string>
 	<string name="option_accent_colour">Palett aksent</string>
 	<string name="option_show_action_lyrics">Vis tekster</string>
@@ -494,4 +494,18 @@
 	<string name="info_equalizer_waiting">Innstillinger vil gjelde etter at lokal avspilling starter.</string>
 	<string name="info_equalizer_no_session">Frekvenser og forsterkning vises etter at en lokal lydøkt er opprettet.</string>
 	<string name="action_equalizer_reset_flat">Tilbakestill / Flat</string>
+	<string name="title_download_manager">Nedlastingsbehandler</string>
+	<string name="subtitle_download_manager">Se og slett nedlastede album og sanger</string>
+	<string name="title_storage_usage">Lagring</string>
+	<string name="info_storage_used_by_downloads">Brukt av nedlastinger: %1$s</string>
+	<string name="info_storage_free">Ledig: %1$s</string>
+	<string name="info_storage_total">Totalt på enheten: %1$s</string>
+	<string name="title_downloaded_albums">Nedlastede album</string>
+	<string name="title_downloaded_songs">Nedlastede sanger</string>
+	<string name="info_no_downloads">Ingenting er lastet ned ennå</string>
+	<string name="info_hold_to_delete">Trykk og hold på et element for å slette det</string>
+	<string name="info_album_downloaded_progress">%1$d av %2$d sanger · %3$s</string>
+	<string name="title_delete_download">Slette nedlastingen?</string>
+	<string name="title_delete_downloaded_album">Slette det nedlastede albumet?</string>
+	<string name="info_delete_download_description">De nedlastede filene for «%1$s» fjernes fra denne enheten.</string>
 </resources>

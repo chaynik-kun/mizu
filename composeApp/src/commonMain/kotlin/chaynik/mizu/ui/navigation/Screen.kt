@@ -201,6 +201,10 @@ sealed interface Screen : NavKey {
 
 		@Immutable
 		@Serializable
+		data object DownloadManager : Settings
+
+		@Immutable
+		@Serializable
 		data object Logs : Settings
 
 		@Immutable

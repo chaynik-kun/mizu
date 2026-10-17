@@ -506,4 +506,18 @@
 	<string name="info_equalizer_waiting">Налады будуць прымяняцца пасля пачатку лакальнага прайгравання.</string>
 	<string name="info_equalizer_no_session">Частоты і ўзмацненне з'явяцца пасля стварэння лакальнага аўдыясеанса.</string>
 	<string name="action_equalizer_reset_flat">Скінуць / Flat</string>
+	<string name="title_download_manager">Менеджар загрузак</string>
+	<string name="subtitle_download_manager">Прагляд і выдаленне загружаных альбомаў і трэкаў</string>
+	<string name="title_storage_usage">Сховішча</string>
+	<string name="info_storage_used_by_downloads">Занята загрузкамі: %1$s</string>
+	<string name="info_storage_free">Вольна: %1$s</string>
+	<string name="info_storage_total">Усяго на прыладзе: %1$s</string>
+	<string name="title_downloaded_albums">Загружаныя альбомы</string>
+	<string name="title_downloaded_songs">Загружаныя трэкі</string>
+	<string name="info_no_downloads">Пакуль нічога не загружана</string>
+	<string name="info_hold_to_delete">Утрымлівайце элемент, каб выдаліць яго</string>
+	<string name="info_album_downloaded_progress">%1$d з %2$d трэкаў · %3$s</string>
+	<string name="title_delete_download">Выдаліць загрузку?</string>
+	<string name="title_delete_downloaded_album">Выдаліць загружаны альбом?</string>
+	<string name="info_delete_download_description">Загружаныя файлы «%1$s» будуць выдалены з гэтай прылады.</string>
 </resources>

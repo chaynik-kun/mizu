@@ -97,8 +97,8 @@
 	<string name="subtitle_about">Thông tin ứng dụng, phiên bản, giấy phép</string>
 	<string name="subtitle_playlist">Danh sách phát</string>
 	<string name="subtitle_enable_scrobbling">Gửi dữ liệu scrobble của các bản nhạc đã phát tới máy chủ Navidrome</string>
-	<string name="subtitle_gapless_playback">Thực nghiệm. Yêu cầu khởi động lại ứng dụng. Có thể xung đột với việc giảm tải âm thanh trên một số thiết bị</string>
-	<string name="subtitle_audio_offload">Thực nghiệm. Yêu cầu khởi động lại ứng dụng. Có thể xung đột với tính năng phát lại liên tục trên một số thiết bị</string>
+	<string name="subtitle_gapless_playback">Yêu cầu khởi động lại ứng dụng. Có thể xung đột với việc giảm tải âm thanh trên một số thiết bị</string>
+	<string name="subtitle_audio_offload">Yêu cầu khởi động lại ứng dụng. Có thể xung đột với tính năng phát lại liên tục trên một số thiết bị</string>
 	<string name="subtitle_now_playing_background_style">Chọn tĩnh nếu bạn gặp vấn đề về hiệu suất</string>
 	<string name="subtitle_offline_mode">Chỉ định khi nào ứng dụng sẽ chuyển sang chế độ ngoại tuyến. Yêu cầu khởi động lại ứng dụng</string>
 	<string name="subtitle_streaming_quality">Điều chỉnh chất lượng nhạc phát trực tuyến</string>
@@ -489,4 +489,18 @@
 	<string name="info_equalizer_waiting">Cài đặt sẽ áp dụng sau khi bắt đầu phát lại cục bộ.</string>
 	<string name="info_equalizer_no_session">Tần số và mức tăng sẽ xuất hiện sau khi phiên âm thanh cục bộ được tạo.</string>
 	<string name="action_equalizer_reset_flat">Đặt lại / Flat</string>
+	<string name="title_download_manager">Trình quản lý tải xuống</string>
+	<string name="subtitle_download_manager">Xem và xóa các album và bài hát đã tải xuống</string>
+	<string name="title_storage_usage">Bộ nhớ</string>
+	<string name="info_storage_used_by_downloads">Đã dùng cho tải xuống: %1$s</string>
+	<string name="info_storage_free">Còn trống: %1$s</string>
+	<string name="info_storage_total">Tổng dung lượng thiết bị: %1$s</string>
+	<string name="title_downloaded_albums">Album đã tải xuống</string>
+	<string name="title_downloaded_songs">Bài hát đã tải xuống</string>
+	<string name="info_no_downloads">Chưa tải xuống gì</string>
+	<string name="info_hold_to_delete">Nhấn giữ một mục để xóa</string>
+	<string name="info_album_downloaded_progress">%1$d/%2$d bài hát · %3$s</string>
+	<string name="title_delete_download">Xóa bản tải xuống?</string>
+	<string name="title_delete_downloaded_album">Xóa album đã tải xuống?</string>
+	<string name="info_delete_download_description">Các tệp đã tải xuống của \"%1$s\" sẽ bị xóa khỏi thiết bị này.</string>
 </resources>

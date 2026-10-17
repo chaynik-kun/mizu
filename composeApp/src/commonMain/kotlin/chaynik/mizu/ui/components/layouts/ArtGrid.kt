@@ -1,5 +1,6 @@
 package chaynik.mizu.ui.components.layouts
 
+import chaynik.mizu.ui.components.common.rememberHapticLongClick
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
@@ -91,6 +92,7 @@ fun ArtGridItem(
 	tab: String
 ) {
 	val interactionSource = remember { MutableInteractionSource() }
+	val hapticLongClick = rememberHapticLongClick(onLongClick)
 	with(LocalSharedTransitionScope.current) {
 		Column(
 			modifier = Modifier
@@ -99,7 +101,7 @@ fun ArtGridItem(
 					interactionSource = interactionSource,
 					indication = null,
 					onClick = onClick,
-					onLongClick = onLongClick
+					onLongClick = hapticLongClick
 				)
 				.semantics {
 					contentDescription = title

@@ -139,8 +139,8 @@
     <string name="subtitle_trigger_sync">Erzwingt ein sofortiges Laden der Audiothek</string>
     <string name="subtitle_pending_actions">%1$d Datei wartet auf Netzwerk</string>
     <string name="subtitle_developer">Debugging, testen</string>
-    <string name="subtitle_gapless_playback">Experimentell. Erfordert einen Neustart der App. Kann auf einigen Geräten mit Audio Offload in Konflikt stehen</string>
-    <string name="subtitle_audio_offload">Experimentell. Erfordert einen Neustart der App. Kann auf einigen Geräten mit lückenloser Wiedergabe in Konflikt stehen</string>
+    <string name="subtitle_gapless_playback">Erfordert einen Neustart der App. Kann auf einigen Geräten mit Audio Offload in Konflikt stehen</string>
+    <string name="subtitle_audio_offload">Erfordert einen Neustart der App. Kann auf einigen Geräten mit lückenloser Wiedergabe in Konflikt stehen</string>
     <string name="subtitle_now_playing_background_style">Wähle Statisch aus, wenn du Probleme mit deiner Performance hast</string>
     <string name="subtitle_check_for_updates">Wir empfehlen diese Einstellung aktiviert zu lassen, da manche Updates wichtige Fehlerbehebungen beinhalten</string>
     <string name="option_now_playing_background_style">Hintergrundstil</string>
@@ -496,4 +496,18 @@
 	<string name="info_equalizer_waiting">Die Einstellungen werden angewendet, nachdem die lokale Wiedergabe gestartet wurde.</string>
 	<string name="info_equalizer_no_session">Frequenzen und Verstärkung werden angezeigt, nachdem eine lokale Audiositzung erstellt wurde.</string>
 	<string name="action_equalizer_reset_flat">Zurücksetzen / Flat</string>
+	<string name="title_download_manager">Download-Manager</string>
+	<string name="subtitle_download_manager">Heruntergeladene Alben und Titel ansehen und löschen</string>
+	<string name="title_storage_usage">Speicher</string>
+	<string name="info_storage_used_by_downloads">Von Downloads belegt: %1$s</string>
+	<string name="info_storage_free">Frei: %1$s</string>
+	<string name="info_storage_total">Gesamt auf dem Gerät: %1$s</string>
+	<string name="title_downloaded_albums">Heruntergeladene Alben</string>
+	<string name="title_downloaded_songs">Heruntergeladene Titel</string>
+	<string name="info_no_downloads">Noch nichts heruntergeladen</string>
+	<string name="info_hold_to_delete">Element gedrückt halten, um es zu löschen</string>
+	<string name="info_album_downloaded_progress">%1$d von %2$d Titeln · %3$s</string>
+	<string name="title_delete_download">Download löschen?</string>
+	<string name="title_delete_downloaded_album">Heruntergeladenes Album löschen?</string>
+	<string name="info_delete_download_description">Die heruntergeladenen Dateien von „%1$s“ werden von diesem Gerät entfernt.</string>
 </resources>

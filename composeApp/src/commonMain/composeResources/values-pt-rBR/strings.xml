@@ -66,8 +66,8 @@
     <string name="subtitle_about">Informações, versão, licenças</string>
     <string name="subtitle_playlist">Playlist</string>
     <string name="subtitle_enable_scrobbling">Scrobbla faixas reproduzidas ao seu servidor Navidrome</string>
-    <string name="subtitle_gapless_playback">Experimental. Requer reinicialização do aplicativo. Pode entrar em conflito com o descarregamento de áudio em alguns dispositivos</string>
-    <string name="subtitle_audio_offload">Experimental. Requer reinicialização do aplicativo. Pode entrar em conflito com a reprodução sem interrupções em alguns dispositivos</string>
+    <string name="subtitle_gapless_playback">Requer reinicialização do aplicativo. Pode entrar em conflito com o descarregamento de áudio em alguns dispositivos</string>
+    <string name="subtitle_audio_offload">Requer reinicialização do aplicativo. Pode entrar em conflito com a reprodução sem interrupções em alguns dispositivos</string>
     <string name="subtitle_now_playing_background_style">Escolha estático se tiver problemas de desempenho</string>
     <string name="subtitle_check_for_updates">Recomenda-se manter esta opção ativada, pois algumas atualizações fornecem correções de bugs importantes</string>
     <string name="subtitle_offline_mode">Define quando o aplicativo deve entrar no modo offline. Requer a reinicialização do aplicativo</string>
@@ -78,4 +78,18 @@
     <string name="option_now_playing_background_style_dynamic">Dinâmico</string>
     <string name="option_accent_colour">Cor de destaque</string>
     <string name="option_now_playing_song_info">Mostrar informações técnicas da música</string>
+    <string name="title_download_manager">Gerenciador de downloads</string>
+    <string name="subtitle_download_manager">Veja e exclua álbuns e músicas baixados</string>
+    <string name="title_storage_usage">Armazenamento</string>
+    <string name="info_storage_used_by_downloads">Usado por downloads: %1$s</string>
+    <string name="info_storage_free">Livre: %1$s</string>
+    <string name="info_storage_total">Total do dispositivo: %1$s</string>
+    <string name="title_downloaded_albums">Álbuns baixados</string>
+    <string name="title_downloaded_songs">Músicas baixadas</string>
+    <string name="info_no_downloads">Nada foi baixado ainda</string>
+    <string name="info_hold_to_delete">Pressione e segure um item para excluí-lo</string>
+    <string name="info_album_downloaded_progress">%1$d de %2$d músicas · %3$s</string>
+    <string name="title_delete_download">Excluir download?</string>
+    <string name="title_delete_downloaded_album">Excluir álbum baixado?</string>
+    <string name="info_delete_download_description">Os arquivos baixados de \"%1$s\" serão removidos deste dispositivo.</string>
 </resources>

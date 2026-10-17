@@ -88,6 +88,7 @@ fun CoverArt(
 			.build()
 	}
 
+	val hapticLongClick = rememberHapticLongClick(onLongClick)
 	val commonModifier = modifier
 		.then(if (square) Modifier.aspectRatio(1f) else Modifier)
 		.shadow(shadowElevation, shape)
@@ -97,7 +98,7 @@ fun CoverArt(
 			if (onClick != null)
 				Modifier.combinedClickable(
 					onClick = onClick,
-					onLongClick = onLongClick,
+					onLongClick = hapticLongClick,
 					interactionSource = interactionSource
 				)
 			else Modifier

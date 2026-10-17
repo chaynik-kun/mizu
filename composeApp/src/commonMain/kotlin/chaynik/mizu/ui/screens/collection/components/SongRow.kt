@@ -1,5 +1,6 @@
 package chaynik.mizu.ui.screens.collection.components
 
+import chaynik.mizu.ui.components.common.rememberHapticLongClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,6 +103,7 @@ fun CollectionDetailScreenSongRow(
 	val isExplicit = song.explicitStatus == DomainExplicitStatus.Explicit
 		&& preferenceManager.explicitContentPlayback != ExplicitContentPlayback.Allowed
 	val maybeUnavailable = isOffline && !isDownloaded && !isCached
+	val hapticLongClick = rememberHapticLongClick(onLongClick)
 
 	val dismissState = rememberSwipeToDismissBoxState()
 	val scope = rememberCoroutineScope()
@@ -171,7 +173,7 @@ fun CollectionDetailScreenSongRow(
 			enabled = !isExplicit,
 			contentPadding = PaddingValues(14.dp),
 			onClick = onClick,
-			onLongClick = onLongClick,
+			onLongClick = hapticLongClick,
 			shapes = itemShape,
 			colors = ListItemDefaults.segmentedColors(
 				containerColor = MaterialTheme.colorScheme.surfaceContainer

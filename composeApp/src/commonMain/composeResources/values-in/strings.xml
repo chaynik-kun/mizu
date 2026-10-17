@@ -124,7 +124,7 @@
 	<string name="info_sync_mins_ago">%1$d m yang lalu</string>
 	<string name="theme_mode_dark">Gelap</string>
 	<string name="title_similar_artists">Artis serupa</string>
-	<string name="subtitle_gapless_playback">Eksperimental. Membutuhkan restart aplikasi. Dapat bertentangan dengan fitur audio offload pada beberapa perangkat</string>
+	<string name="subtitle_gapless_playback">Membutuhkan restart aplikasi. Dapat bertentangan dengan fitur audio offload pada beberapa perangkat</string>
 	<string name="info_no_songs">Tidak ada lagu</string>
 	<string name="action_remove_from_queue">Hapus dari antrean</string>
 	<string name="title_library_download">Unduh Seluruh Koleksi</string>
@@ -192,7 +192,7 @@
 	<string name="notice_deleted_share">Berbagi telah dihapus.</string>
 	<string name="option_bottom_bar_visibility_mode_all_screens">Semua layar</string>
 	<string name="option_alphabetical_scroll">Pengguliran alfabetis</string>
-	<string name="subtitle_audio_offload">Eksperimental. Membutuhkan restart aplikasi. Dapat bertentangan dengan pemutaran tanpa jeda pada beberapa perangkat</string>
+	<string name="subtitle_audio_offload">Membutuhkan restart aplikasi. Dapat bertentangan dengan pemutaran tanpa jeda pada beberapa perangkat</string>
 	<string name="info_syncing">Sinkronisasi...</string>
 	<string name="title_direction">Arah</string>
 	<string name="title_shares">Berbagi</string>
@@ -488,4 +488,18 @@
 	<string name="info_equalizer_waiting">Pengaturan akan diterapkan setelah pemutaran lokal dimulai.</string>
 	<string name="info_equalizer_no_session">Frekuensi dan penguatan akan muncul setelah sesi audio lokal dibuat.</string>
 	<string name="action_equalizer_reset_flat">Atur ulang / Flat</string>
+	<string name="title_download_manager">Pengelola unduhan</string>
+	<string name="subtitle_download_manager">Lihat dan hapus album dan lagu yang diunduh</string>
+	<string name="title_storage_usage">Penyimpanan</string>
+	<string name="info_storage_used_by_downloads">Digunakan oleh unduhan: %1$s</string>
+	<string name="info_storage_free">Kosong: %1$s</string>
+	<string name="info_storage_total">Total perangkat: %1$s</string>
+	<string name="title_downloaded_albums">Album yang diunduh</string>
+	<string name="title_downloaded_songs">Lagu yang diunduh</string>
+	<string name="info_no_downloads">Belum ada yang diunduh</string>
+	<string name="info_hold_to_delete">Tekan dan tahan item untuk menghapusnya</string>
+	<string name="info_album_downloaded_progress">%1$d dari %2$d lagu · %3$s</string>
+	<string name="title_delete_download">Hapus unduhan?</string>
+	<string name="title_delete_downloaded_album">Hapus album yang diunduh?</string>
+	<string name="info_delete_download_description">File unduhan \"%1$s\" akan dihapus dari perangkat ini.</string>
 </resources>

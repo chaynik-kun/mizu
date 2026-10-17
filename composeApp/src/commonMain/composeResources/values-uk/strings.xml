@@ -506,4 +506,18 @@
 	<string name="info_equalizer_waiting">Налаштування буде застосовано після початку локального відтворення.</string>
 	<string name="info_equalizer_no_session">Частоти та посилення з’являться після створення локального аудіосеансу.</string>
 	<string name="action_equalizer_reset_flat">Скинути / Flat</string>
+	<string name="title_download_manager">Менеджер завантажень</string>
+	<string name="subtitle_download_manager">Перегляд і видалення завантажених альбомів і треків</string>
+	<string name="title_storage_usage">Сховище</string>
+	<string name="info_storage_used_by_downloads">Зайнято завантаженнями: %1$s</string>
+	<string name="info_storage_free">Вільно: %1$s</string>
+	<string name="info_storage_total">Усього на пристрої: %1$s</string>
+	<string name="title_downloaded_albums">Завантажені альбоми</string>
+	<string name="title_downloaded_songs">Завантажені треки</string>
+	<string name="info_no_downloads">Поки що нічого не завантажено</string>
+	<string name="info_hold_to_delete">Утримуйте елемент, щоб видалити його</string>
+	<string name="info_album_downloaded_progress">%1$d з %2$d треків · %3$s</string>
+	<string name="title_delete_download">Видалити завантаження?</string>
+	<string name="title_delete_downloaded_album">Видалити завантажений альбом?</string>
+	<string name="info_delete_download_description">Завантажені файли «%1$s» буде видалено з цього пристрою.</string>
 </resources>

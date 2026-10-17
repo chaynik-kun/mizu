@@ -161,8 +161,8 @@
     <string name="title_layout">Mise en forme</string>
     <string name="subtitle_playback">Comportement de l'audio et du scrobbling</string>
     <string name="subtitle_developer">Débogage, tests</string>
-    <string name="subtitle_gapless_playback">Expérimental. Nécessite un redémarrage de l'application. Cela peut ne pas fonctionner sur certains appareils si l'audio offload est activé</string>
-    <string name="subtitle_audio_offload">Expérimental. Nécessite un redémarrage de l'application. Cela peut ne pas fonctionner sur certains appareils si la lecture continue est activée</string>
+    <string name="subtitle_gapless_playback">Nécessite un redémarrage de l'application. Cela peut ne pas fonctionner sur certains appareils si l'audio offload est activé</string>
+    <string name="subtitle_audio_offload">Nécessite un redémarrage de l'application. Cela peut ne pas fonctionner sur certains appareils si la lecture continue est activée</string>
     <string name="subtitle_now_playing_background_style">Choisissez statique si vous avez des problèmes de performances</string>
     <string name="option_now_playing_background_style">Style du fond d'écran</string>
     <string name="option_now_playing_background_style_static">Statique</string>
@@ -504,4 +504,18 @@
 	<string name="info_equalizer_waiting">Les paramètres s’appliqueront après le démarrage de la lecture locale.</string>
 	<string name="info_equalizer_no_session">Les fréquences et le gain apparaîtront après la création d'une session audio locale.</string>
 	<string name="action_equalizer_reset_flat">Réinitialiser / Flat</string>
+	<string name="title_download_manager">Gestionnaire de téléchargements</string>
+	<string name="subtitle_download_manager">Afficher et supprimer les albums et titres téléchargés</string>
+	<string name="title_storage_usage">Stockage</string>
+	<string name="info_storage_used_by_downloads">Utilisé par les téléchargements : %1$s</string>
+	<string name="info_storage_free">Libre : %1$s</string>
+	<string name="info_storage_total">Total de l'appareil : %1$s</string>
+	<string name="title_downloaded_albums">Albums téléchargés</string>
+	<string name="title_downloaded_songs">Titres téléchargés</string>
+	<string name="info_no_downloads">Rien n'a encore été téléchargé</string>
+	<string name="info_hold_to_delete">Appuyez longuement sur un élément pour le supprimer</string>
+	<string name="info_album_downloaded_progress">%1$d titres sur %2$d · %3$s</string>
+	<string name="title_delete_download">Supprimer le téléchargement ?</string>
+	<string name="title_delete_downloaded_album">Supprimer l'album téléchargé ?</string>
+	<string name="info_delete_download_description">Les fichiers téléchargés de « %1$s » seront supprimés de cet appareil.</string>
 </resources>

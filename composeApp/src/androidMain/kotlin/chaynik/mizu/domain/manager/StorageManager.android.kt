@@ -39,6 +39,22 @@ actual class StorageManager(
 		}
 	}
 
+	actual fun getFreeSpace(): Long {
+		return try {
+			context.filesDir.usableSpace
+		} catch (_: Exception) {
+			0L
+		}
+	}
+
+	actual fun getTotalSpace(): Long {
+		return try {
+			context.filesDir.totalSpace
+		} catch (_: Exception) {
+			0L
+		}
+	}
+
 	actual fun clearDownloads() {
 		val dir = File(context.filesDir, "downloads")
 		if (dir.exists()) {

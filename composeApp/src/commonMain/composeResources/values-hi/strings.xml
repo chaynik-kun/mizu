@@ -87,8 +87,8 @@
 	<string name="subtitle_about">ऐप की जानकारी, संस्करण, लाइसेंस</string>
 	<string name="subtitle_playlist">प्लेलिस्ट</string>
 	<string name="subtitle_enable_scrobbling">चलाए गए ट्रैक का scrobble आपके Navidrome सर्वर पर भेजें</string>
-	<string name="subtitle_gapless_playback">प्रायोगिक. एप्लिकेशन पुनः आरंभ करने की आवश्यकता है. कुछ उपकरणों पर ऑडियो ऑफलोड के साथ विरोध हो सकता है</string>
-	<string name="subtitle_audio_offload">प्रायोगिक. एप्लिकेशन पुनः आरंभ करने की आवश्यकता है. कुछ डिवाइस पर गैपलेस प्लेबैक के साथ टकराव हो सकता है</string>
+	<string name="subtitle_gapless_playback">एप्लिकेशन पुनः आरंभ करने की आवश्यकता है. कुछ उपकरणों पर ऑडियो ऑफलोड के साथ विरोध हो सकता है</string>
+	<string name="subtitle_audio_offload">एप्लिकेशन पुनः आरंभ करने की आवश्यकता है. कुछ डिवाइस पर गैपलेस प्लेबैक के साथ टकराव हो सकता है</string>
 	<string name="subtitle_now_playing_background_style">यदि आपके पास प्रदर्शन संबंधी समस्याएं हैं तो स्थैतिक चुनें</string>
 	<string name="subtitle_offline_mode">निर्देश देता है कि ऐप को ऑफ़लाइन मोड में कब जाना चाहिए। एप्लिकेशन पुनः आरंभ करने की आवश्यकता है</string>
 	<string name="subtitle_streaming_quality">स्ट्रीम किए गए संगीत की गुणवत्ता समायोजित करें</string>
@@ -490,4 +490,18 @@
 	<string name="info_equalizer_waiting">स्थानीय प्लेबैक शुरू होने के बाद सेटिंग्स लागू होंगी।</string>
 	<string name="info_equalizer_no_session">स्थानीय ऑडियो सत्र बनने के बाद आवृत्तियाँ और लाभ दिखाई देंगे।</string>
 	<string name="action_equalizer_reset_flat">रीसेट / Flat</string>
+	<string name="title_download_manager">डाउनलोड प्रबंधक</string>
+	<string name="subtitle_download_manager">डाउनलोड किए गए एल्बम और गाने देखें और हटाएँ</string>
+	<string name="title_storage_usage">स्टोरेज</string>
+	<string name="info_storage_used_by_downloads">डाउनलोड द्वारा उपयोग: %1$s</string>
+	<string name="info_storage_free">खाली: %1$s</string>
+	<string name="info_storage_total">डिवाइस का कुल: %1$s</string>
+	<string name="title_downloaded_albums">डाउनलोड किए गए एल्बम</string>
+	<string name="title_downloaded_songs">डाउनलोड किए गए गाने</string>
+	<string name="info_no_downloads">अभी तक कुछ भी डाउनलोड नहीं हुआ</string>
+	<string name="info_hold_to_delete">किसी आइटम को हटाने के लिए उसे दबाकर रखें</string>
+	<string name="info_album_downloaded_progress">%2$d में से %1$d गाने · %3$s</string>
+	<string name="title_delete_download">डाउनलोड हटाएँ?</string>
+	<string name="title_delete_downloaded_album">डाउनलोड किया गया एल्बम हटाएँ?</string>
+	<string name="info_delete_download_description">\"%1$s\" की डाउनलोड की गई फ़ाइलें इस डिवाइस से हटा दी जाएँगी।</string>
 </resources>

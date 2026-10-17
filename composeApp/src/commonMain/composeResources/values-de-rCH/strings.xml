@@ -144,4 +144,18 @@
     <string name="info_share_expires_never">Läuft nie ab</string>
     <string name="info_share_expired">Abgelaufen</string>
     <string name="info_no_shares">Noch nicht geteilt</string>
+    <string name="title_download_manager">Download-Manager</string>
+    <string name="subtitle_download_manager">Heruntergeladene Alben und Titel ansehen und löschen</string>
+    <string name="title_storage_usage">Speicher</string>
+    <string name="info_storage_used_by_downloads">Von Downloads belegt: %1$s</string>
+    <string name="info_storage_free">Frei: %1$s</string>
+    <string name="info_storage_total">Gesamt auf dem Gerät: %1$s</string>
+    <string name="title_downloaded_albums">Heruntergeladene Alben</string>
+    <string name="title_downloaded_songs">Heruntergeladene Titel</string>
+    <string name="info_no_downloads">Noch nichts heruntergeladen</string>
+    <string name="info_hold_to_delete">Element gedrückt halten, um es zu löschen</string>
+    <string name="info_album_downloaded_progress">%1$d von %2$d Titeln · %3$s</string>
+    <string name="title_delete_download">Download löschen?</string>
+    <string name="title_delete_downloaded_album">Heruntergeladenes Album löschen?</string>
+    <string name="info_delete_download_description">Die heruntergeladenen Dateien von «%1$s» werden von diesem Gerät entfernt.</string>
 </resources>

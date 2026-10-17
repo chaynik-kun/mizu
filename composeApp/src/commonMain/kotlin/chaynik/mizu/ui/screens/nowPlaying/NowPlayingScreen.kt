@@ -1,5 +1,13 @@
 package chaynik.mizu.ui.screens.nowPlaying
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -118,16 +126,23 @@ fun NowPlayingScreen() {
 						horizontalArrangement = Arrangement.SpaceEvenly,
 						verticalAlignment = Alignment.CenterVertically
 					) {
-						if (showLyrics && !lyricsFullScreen) {
-							NowPlayingLyrics(
-								modifier = Modifier.weight(1f).fillMaxHeight()
-							)
-						} else {
-							NowPlayingArtworkPager(
-								modifier = Modifier.weight(1f).fillMaxHeight(),
-								isLandscape = true,
-								onShowLyrics = showLyricsAction
-							)
+						AnimatedContent(
+							targetState = showLyrics && !lyricsFullScreen,
+							modifier = Modifier.weight(1f).fillMaxHeight(),
+							transitionSpec = { artworkLyricsTransition() },
+							label = "artworkLyrics"
+						) { lyricsShown ->
+							if (lyricsShown) {
+								NowPlayingLyrics(
+									modifier = Modifier.fillMaxSize()
+								)
+							} else {
+								NowPlayingArtworkPager(
+									modifier = Modifier.fillMaxSize(),
+									isLandscape = true,
+									onShowLyrics = showLyricsAction
+								)
+							}
 						}
 						NowPlayingControlsRow(
 							modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -146,16 +161,23 @@ fun NowPlayingScreen() {
 						horizontalAlignment = Alignment.CenterHorizontally,
 						verticalArrangement = Arrangement.Center
 					) {
-						if (showLyrics && !lyricsFullScreen) {
-							NowPlayingLyrics(
-								modifier = Modifier.weight(1f).fillMaxWidth()
-							)
-						} else {
-							NowPlayingArtworkPager(
-								modifier = Modifier.weight(1f).fillMaxWidth(),
-								isLandscape = false,
-								onShowLyrics = showLyricsAction
-							)
+						AnimatedContent(
+							targetState = showLyrics && !lyricsFullScreen,
+							modifier = Modifier.weight(1f).fillMaxWidth(),
+							transitionSpec = { artworkLyricsTransition() },
+							label = "artworkLyrics"
+						) { lyricsShown ->
+							if (lyricsShown) {
+								NowPlayingLyrics(
+									modifier = Modifier.fillMaxSize()
+								)
+							} else {
+								NowPlayingArtworkPager(
+									modifier = Modifier.fillMaxSize(),
+									isLandscape = false,
+									onShowLyrics = showLyricsAction
+								)
+							}
 						}
 						NowPlayingControlsRow(
 							modifier = Modifier.weight(1f),
@@ -173,3 +195,8 @@ fun NowPlayingScreen() {
 		}
 	}
 }
+
+/** Soft cross-fade with a slight scale, used when swapping artwork and lyrics. */
+private fun artworkLyricsTransition(): ContentTransform =
+	(fadeIn(tween(300, delayMillis = 60)) + scaleIn(tween(300, delayMillis = 60), initialScale = 0.94f))
+		.togetherWith(fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.96f))
