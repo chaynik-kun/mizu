@@ -1,4 +1,5 @@
 package chaynik.mizu.domain.manager
+import chaynik.mizu.domain.network.createSubsonicHttpEngine
 
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
@@ -67,6 +68,7 @@ class SessionManager(
 			password = password,
 		),
 		client = "Mizu",
+		engine = createSubsonicHttpEngine(),
 		clientConfig = {
 			httpClientFactory.configure(this, httpClientFactory.profile(instanceUrl, username))
 		}
