@@ -504,4 +504,20 @@
 	<string name="title_delete_download">למחוק את ההורדה?</string>
 	<string name="title_delete_downloaded_album">למחוק את האלבום שהורד?</string>
 	<string name="info_delete_download_description">הקבצים שהורדו של \"%1$s\" יוסרו ממכשיר זה.</string>
+	<string name="notice_cast_queue_locked">לא ניתן לשנות את התור בזמן העברה. יש לעבור תחילה למכשיר זה.</string>
+	<string name="notice_playlist_delete_denied">השרת אינו מאפשר למחוק את רשימת ההשמעה הזו.</string>
+	<string name="notice_playback_command_failed">לא ניתן לעדכן את הניגון. התור נשמר.</string>
+	<string name="title_discord_application_id">מזהה יישום Discord</string>
+	<string name="info_discord_application_id">יש להזין את מזהה היישום הציבורי מפורטל המפתחים של Discord.</string>
+	<string name="info_login_tagline">מוזיקה מהשרת שלך</string>
+	<string name="action_login_show_password">הצגת הסיסמה</string>
+	<string name="action_login_hide_password">הסתרת הסיסמה</string>
+	<string name="action_clear_legacy_downloads">מחיקת הורדות שלא שויכו לחשבון</string>
+	<string name="error_clear_legacy_downloads">לא ניתן למחוק הורדות שלא שויכו לחשבון.</string>
+	<string name="info_clear_legacy_downloads">מחיקת הורדות מגרסאות קודמות של Mizu שלא ניתן היה לשייך לחשבון. הורדות ששויכו לחשבון כלשהו יישמרו.</string>
+	<string name="notice_legacy_downloads_cleared">הורדות שלא שויכו לחשבון נמחקו.</string>
+	<string name="title_discord_presence">פעילות האזנה ב-Discord</string>
+	<string name="subtitle_discord_presence">הצגת הרצועה והאמן בפרופיל Discord שלך, אם אפליקציית Discord מותקנת ונכנסת לחשבון בה.</string>
+	<string name="info_discord_presence_error">לא ניתן לעדכן את הפעילות שלך ב-Discord.</string>
+	<string name="info_discord_presence_unavailable">התכונה Discord Rich Presence אינה זמינה בגרסה זו.</string>
 </resources>

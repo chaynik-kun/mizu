@@ -49,14 +49,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import mizu.composeapp.generated.resources.Res
+import mizu.composeapp.generated.resources.action_cancel
 import mizu.composeapp.generated.resources.action_cancel_download
 import mizu.composeapp.generated.resources.action_clear_downloads
 import mizu.composeapp.generated.resources.action_clear_image_cache
+import mizu.composeapp.generated.resources.action_clear_legacy_downloads
 import mizu.composeapp.generated.resources.action_clear_playback_cache
 import mizu.composeapp.generated.resources.action_clear_pending_actions
+import mizu.composeapp.generated.resources.action_delete
 import mizu.composeapp.generated.resources.action_rebuild_database
 import mizu.composeapp.generated.resources.action_trigger_sync
 import mizu.composeapp.generated.resources.count_songs
+import mizu.composeapp.generated.resources.info_action_is_permanent
+import mizu.composeapp.generated.resources.info_clear_legacy_downloads
 import mizu.composeapp.generated.resources.info_library_download
 import mizu.composeapp.generated.resources.info_library_download_warning
 import mizu.composeapp.generated.resources.info_not_available_offline
@@ -102,11 +107,14 @@ import chaynik.mizu.domain.models.settings.CoverArtQuality
 import chaynik.mizu.domain.models.settings.OfflineMode
 import chaynik.mizu.icons.Icons
 import chaynik.mizu.icons.outlined.ChevronForward
+import chaynik.mizu.icons.outlined.Delete
 import chaynik.mizu.icons.outlined.Offline
 import chaynik.mizu.ui.components.common.Form
+import chaynik.mizu.ui.components.common.FormButton
 import chaynik.mizu.ui.components.common.FormRow
 import chaynik.mizu.ui.components.common.FormTitle
 import chaynik.mizu.ui.components.dialogs.BulkDownloadDialog
+import chaynik.mizu.ui.components.dialogs.FormDialog
 import chaynik.mizu.ui.components.layouts.NestedTopBar
 import chaynik.mizu.ui.navigation.Screen
 import chaynik.mizu.ui.screens.settings.components.SettingSelectionRow
@@ -135,8 +143,10 @@ fun SettingsDataStorageScreen() {
 	val downloadCount by viewModel.downloadCount.collectAsStateWithLifecycle(0)
 	val downloadSize by viewModel.downloadSize.collectAsStateWithLifecycle(0L)
 	val playbackCacheSize by viewModel.playbackCacheSize.collectAsStateWithLifecycle(0L)
+	val isClearingLegacyDownloads by viewModel.isClearingLegacyDownloads.collectAsStateWithLifecycle()
 
 	var showLibraryDownloadDialog by remember { mutableStateOf(false) }
+	var showLegacyCleanupDialog by remember { mutableStateOf(false) }
 	val isDownloadingLibrary by viewModel.isDownloadingLibrary.collectAsStateWithLifecycle()
 	val libraryDownloadProgress by viewModel.libraryDownloadProgress.collectAsStateWithLifecycle()
 
@@ -199,6 +209,28 @@ fun SettingsDataStorageScreen() {
 			viewModel.downloadEntireLibrary()
 		}
 	)
+	if (showLegacyCleanupDialog) {
+		FormDialog(
+			onDismissRequest = { showLegacyCleanupDialog = false },
+			icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+			title = { Text(stringResource(Res.string.action_clear_legacy_downloads)) },
+			buttons = {
+				FormButton(
+					onClick = {
+						showLegacyCleanupDialog = false
+						viewModel.clearLegacyDownloads()
+					},
+					color = MaterialTheme.colorScheme.error
+				) { Text(stringResource(Res.string.action_delete)) }
+				FormButton(onClick = { showLegacyCleanupDialog = false }) {
+					Text(stringResource(Res.string.action_cancel))
+				}
+			}
+		) {
+			Text(stringResource(Res.string.info_clear_legacy_downloads))
+			Text(stringResource(Res.string.info_action_is_permanent))
+		}
+	}
 
 	Scaffold(
 		topBar = {
@@ -505,6 +537,14 @@ fun SettingsDataStorageScreen() {
 						Text(
 							stringResource(Res.string.action_clear_downloads),
 							color = MaterialTheme.colorScheme.error
+						)
+					}
+					FormRow(onClick = if (!isClearingLegacyDownloads) {
+						{ showLegacyCleanupDialog = true }
+					} else null) {
+						Text(
+							stringResource(Res.string.action_clear_legacy_downloads),
+							color = if (isClearingLegacyDownloads) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
 						)
 					}
 

@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
-import com.russhwolf.settings.Settings
 import kotlinx.coroutines.launch
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.action_log_out
@@ -39,6 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import chaynik.mizu.LocalNavStack
 import chaynik.mizu.domain.manager.LoginManager
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.SleepTimerManager
 import chaynik.mizu.icons.Icons
 import chaynik.mizu.icons.outlined.Bedtime
@@ -58,7 +58,7 @@ fun AccountSheet(
 ) {
 	val backStack = LocalNavStack.current
 	val loginManager = koinInject<LoginManager>()
-	val settings = koinInject<Settings>()
+	val sessions = koinInject<SessionManager>()
 
 	var sleepTimerSheetOpen by rememberSaveable { mutableStateOf(false) }
 	val sleepTimerManager = koinInject<SleepTimerManager>()
@@ -110,18 +110,18 @@ fun AccountSheet(
 					contentPadding = PaddingValues(12.dp),
 					color = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
 				) {
-					Monogram(text = settings.getString("username", ""))
+					Monogram(text = sessions.username)
 
 					Column(
 						modifier = Modifier.weight(1f)
 					) {
 						Text(
-							text = settings.getString("username", ""),
+							text = sessions.username,
 							style = MaterialTheme.typography.headlineSmall
 						)
 
 						Text(
-							text = settings.getString("instanceUrl", ""),
+							text = sessions.instanceUrl,
 							style = MaterialTheme.typography.labelSmall,
 							color = MaterialTheme.colorScheme.onSurfaceVariant
 						)
@@ -134,21 +134,23 @@ fun AccountSheet(
 				val horizontalArrangement = Arrangement.spacedBy(12.dp)
 				val color = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
 
-				FormRow(
-					onClick = {
-						animateToDismiss()
-						backStack.add(Screen.ShareList)
-					},
-					horizontalArrangement = horizontalArrangement,
-					contentPadding = contentPadding,
-					color = color
-				) {
-					Icon(
-						imageVector = Icons.Outlined.Share,
-						contentDescription = null,
-						tint = MaterialTheme.colorScheme.onSurfaceVariant
-					)
-					Text(stringResource(Res.string.action_view_shares), Modifier.weight(1f))
+				if (sessions.serverType.supportsSharing) {
+					FormRow(
+						onClick = {
+							animateToDismiss()
+							backStack.add(Screen.ShareList)
+						},
+						horizontalArrangement = horizontalArrangement,
+						contentPadding = contentPadding,
+						color = color
+					) {
+						Icon(
+							imageVector = Icons.Outlined.Share,
+							contentDescription = null,
+							tint = MaterialTheme.colorScheme.onSurfaceVariant
+						)
+						Text(stringResource(Res.string.action_view_shares), Modifier.weight(1f))
+					}
 				}
 
 				FormRow(
@@ -190,8 +192,6 @@ fun AccountSheet(
 					onClick = {
 						animateToDismiss()
 						loginManager.logout()
-						backStack.clear()
-						backStack.add(Screen.Login)
 					},
 					horizontalArrangement = horizontalArrangement,
 					contentPadding = contentPadding,

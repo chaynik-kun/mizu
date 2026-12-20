@@ -19,7 +19,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.title_genres
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import chaynik.mizu.LocalBottomBarScrollManager
 import chaynik.mizu.ui.components.layouts.ArtGrid
@@ -29,7 +28,7 @@ import chaynik.mizu.ui.components.layouts.RootBottomBar
 import chaynik.mizu.ui.components.layouts.RootTopBar
 import chaynik.mizu.ui.components.snackbars.ErrorSnackBar
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.screens.genre.components.genreListScreenContent
 import chaynik.mizu.ui.screens.genre.viewmodels.GenreListViewModel
 import chaynik.mizu.util.ui.withoutTop
@@ -43,7 +42,7 @@ fun GenreListScreen(
 		viewModelStoreOwner = if (nested) {
 			LocalViewModelStoreOwner.current!!
 		} else {
-			koinInject<PersistentViewModelStoreOwner>()
+			LocalPersistentViewModelStoreOwner.current
 		}
 	)
 	val genresState by viewModel.genresState.collectAsState()

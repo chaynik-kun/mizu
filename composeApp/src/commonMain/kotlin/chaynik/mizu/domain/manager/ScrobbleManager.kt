@@ -1,5 +1,6 @@
 package chaynik.mizu.domain.manager
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -34,6 +35,7 @@ class ScrobbleManager(
 	fun onMediaChanged(mediaId: String?) {
 		currentMediaId = mediaId
 		hasScrobbledCurrent = false
+		hasSentNowPlaying = false
 		accumulatedPlayTime = 0
 
 		progressJob?.cancel()
@@ -93,16 +95,19 @@ class ScrobbleManager(
 	private fun scrobbleSubmission(songId: String?) {
 		if (!preferenceManager.enableScrobbling || songId == null) return
 
+		val session = sessionManager.sessionIdentity.value
+		if (session.namespace.isEmpty()) return
 		scope.launch(Dispatchers.IO) {
 			if (connectivityManager.isOnline.value) {
 				try {
-					sessionManager.api.scrobble(songId, submission = true)
+					sessionManager.withSession(session) { it.scrobble(songId, submission = true) }
+					return@launch
+				} catch (e: CancellationException) {
+					throw e
 				} catch (_: Exception) {
-					syncManager.enqueueAction(SyncActionType.SCROBBLE, songId)
 				}
-			} else {
-				syncManager.enqueueAction(SyncActionType.SCROBBLE, songId)
 			}
+			syncManager.enqueueAction(SyncActionType.SCROBBLE, songId, session)
 		}
 	}
 
@@ -111,9 +116,13 @@ class ScrobbleManager(
 
 		if (!connectivityManager.isOnline.value) return
 
+		val session = sessionManager.sessionIdentity.value
+		if (session.namespace.isEmpty()) return
 		scope.launch(Dispatchers.IO) {
 			try {
-				sessionManager.api.scrobble(songId, submission = false)
+				sessionManager.withSession(session) { it.scrobble(songId, submission = false) }
+			} catch (e: CancellationException) {
+				throw e
 			} catch (_: Exception) {
 			}
 		}

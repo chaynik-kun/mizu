@@ -320,6 +320,10 @@
     <string name="action_clear_playback_cache">Очистить кэш треков</string>
     <string name="action_clear_pending_actions">Очистить очередь загрузки</string>
     <string name="action_clear_downloads">Очистить загруженные треки</string>
+    <string name="action_clear_legacy_downloads">Удалить непривязанные загрузки</string>
+    <string name="info_clear_legacy_downloads">Будут удалены загрузки из старых версий Mizu, которые не удалось привязать к аккаунту. Загрузки, привязанные к аккаунтам, сохранятся.</string>
+    <string name="notice_legacy_downloads_cleared">Непривязанные загрузки удалены.</string>
+    <string name="error_clear_legacy_downloads">Не удалось удалить непривязанные загрузки.</string>
     <string name="action_rebuild_database">Пересобрать базу данных</string>
     <string name="action_trigger_sync">Запустить ручную синхронизацию</string>
     <string name="subtitle_rebuild_database">Очищает локальные метаданные и запускает полную синхронизацию</string>
@@ -518,4 +522,17 @@
 	<string name="title_delete_download">Удалить загрузку?</string>
 	<string name="title_delete_downloaded_album">Удалить загруженный альбом?</string>
 	<string name="info_delete_download_description">Загруженные файлы «%1$s» будут удалены с этого устройства.</string>
+	<string name="title_discord_presence">Статус прослушивания в Discord</string>
+	<string name="subtitle_discord_presence">Показывать трек и исполнителя в профиле Discord, если приложение Discord установлено и вы вошли в него.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence недоступен в этой сборке.</string>
+	<string name="info_discord_presence_error">Не удалось обновить статус в Discord.</string>
+	<string name="notice_cast_queue_locked">Изменение очереди недоступно при трансляции. Сначала выберите «Это устройство».</string>
+	<string name="notice_playlist_delete_denied">Сервер не разрешает удалить этот плейлист.</string>
+	<string name="notice_playback_command_failed">Не удалось обновить воспроизведение. Очередь сохранена.</string>
+	<string name="title_discord_application_id">Идентификатор приложения Discord</string>
+	<string name="info_discord_application_id">Введите публичный идентификатор приложения с портала разработчиков Discord.</string>
+	<string name="info_login_tagline">Музыка с твоего сервера</string>
+
+	<string name="action_login_show_password">Показать пароль</string>
+	<string name="action_login_hide_password">Скрыть пароль</string>
 </resources>

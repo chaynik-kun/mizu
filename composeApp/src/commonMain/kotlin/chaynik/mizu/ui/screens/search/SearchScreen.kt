@@ -91,7 +91,7 @@ import chaynik.mizu.ui.components.layouts.artGridPlaceholder
 import chaynik.mizu.ui.components.layouts.horizontalSection
 import chaynik.mizu.ui.components.sheets.SongSheet
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.navigation.Screen
 import chaynik.mizu.ui.screens.album.components.AlbumListScreenItem
 import chaynik.mizu.ui.screens.album.viewmodels.AlbumListViewModel
@@ -119,7 +119,7 @@ fun SearchScreen(
 		viewModelStoreOwner = if (nested) {
 			LocalViewModelStoreOwner.current!!
 		} else {
-			koinInject<PersistentViewModelStoreOwner>()
+			LocalPersistentViewModelStoreOwner.current
 		}
 	)
 	val selectedSong by viewModel.selectedSong.collectAsStateWithLifecycle()

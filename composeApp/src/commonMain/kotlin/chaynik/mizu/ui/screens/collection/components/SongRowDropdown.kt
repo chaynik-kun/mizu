@@ -29,7 +29,7 @@ fun CollectionDetailScreenSongRowDropdown(
 	onShare: () -> Unit,
 	collection: DomainSongCollection,
 	song: DomainSong,
-	onRemoveFromPlaylist: () -> Unit,
+	onRemoveFromPlaylist: (() -> Unit)?,
 	starred: Boolean,
 	downloadStatus: DownloadStatus?,
 	onDownload: () -> Unit,
@@ -95,7 +95,8 @@ fun CollectionDetailScreenSongRowDropdown(
 			onCancelDownload = onCancelDownload,
 			onDeleteDownload = onDeleteDownload,
 			rating = rating,
-			onSetRating = onSetRating
+			onSetRating = onSetRating,
+			useSongTheme = false
 		)
 	}
 

@@ -1,5 +1,6 @@
 package chaynik.mizu.ui.navigation
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 
@@ -16,6 +17,10 @@ import androidx.lifecycle.ViewModelStoreOwner
  * there's probably a better way to do this but this seems to
  * work fine
  */
-class PersistentViewModelStoreOwner : ViewModelStoreOwner {
+internal val LocalPersistentViewModelStoreOwner = staticCompositionLocalOf<PersistentViewModelStoreOwner> {
+	error("No session ViewModel store")
+}
+
+internal class PersistentViewModelStoreOwner : ViewModelStoreOwner {
 	override val viewModelStore = ViewModelStore()
 }

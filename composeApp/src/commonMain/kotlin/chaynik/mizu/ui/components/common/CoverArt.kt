@@ -30,8 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.SubcomposeAsyncImage
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -41,6 +39,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import chaynik.mizu.domain.manager.PreferenceManager
 import chaynik.mizu.domain.manager.SessionManager
+import chaynik.mizu.util.ui.artwork
+import chaynik.mizu.util.ui.rememberArtwork
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.icons.Icons
 import chaynik.mizu.icons.outlined.Error
@@ -68,23 +68,17 @@ fun CoverArt(
 		preferenceManager.artistImageShape.shape
 	}
 	val coilPlatformContext = LocalCoilPlatformContext.current
-	val customHeaders = preferenceManager.customHeaders
 	val sessionManager = koinInject<SessionManager>()
 	val connectivityManager = koinInject<ConnectivityManager>()
 	val isOnline by connectivityManager.isOnline.collectAsStateWithLifecycle()
-	val model = remember(coverArtId, customHeaders, isOnline) {
-		val networkHeaders = NetworkHeaders.Builder().apply {
-			preferenceManager.customHeadersMap().forEach { (key, value) -> add(key, value) }
-		}.build()
+	val artwork = sessionManager.rememberArtwork(coverArtId)
+	val model = remember(artwork, isOnline, crossfadeMs) {
 		ImageRequest.Builder(coilPlatformContext)
-			.data(coverArtId?.let { sessionManager.getCoverArtUrl(it) })
-			.memoryCacheKey(coverArtId)
-			.diskCacheKey(coverArtId)
+			.artwork(artwork)
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.networkCachePolicy(if (isOnline) CachePolicy.ENABLED else CachePolicy.DISABLED)
 			.crossfade(crossfadeMs)
-			.httpHeaders(networkHeaders)
 			.build()
 	}
 

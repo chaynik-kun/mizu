@@ -63,6 +63,12 @@ Translations are continuously reviewed and improvements are welcome.
 
 Mizu is designed primarily for **[Navidrome](https://github.com/navidrome/navidrome)** and uses the OpenSubsonic/Subsonic ecosystem.
 
+Jellyfin is supported for library browsing, audio streaming, favorites, playlists and lyrics where the server exposes them. Jellyfin-specific features that have no equivalent API are reported as unsupported instead of being emulated.
+
+For a Jellyfin reverse proxy, use the final HTTPS base URL, including its mount path. API redirects are rejected rather than forwarding credentials to a new location. Configure proxy authentication in **Custom headers** before logging in. If the proxy uses `Authorization: Basic …`, Mizu keeps that header and sends Jellyfin client authentication in `X-Emby-Authorization` and the session token in `X-Emby-Token`. Without a proxy Authorization header, Mizu uses the standard `Authorization: MediaBrowser …` header. The proxy must forward the Jellyfin headers to its upstream and must not replace them with its own credentials. Custom headers are limited to that account, origin and mount path.
+
+DLNA renderers fetch audio directly and cannot use Mizu's custom proxy headers. Use a renderer-reachable stream URL that does not require those headers. An Android build or host test does not verify a particular proxy or renderer configuration.
+
 Compatibility with other OpenSubsonic-compatible servers may vary.
 
 ## Customization
@@ -78,6 +84,18 @@ You can customize:
 * Player appearance
 
 Material You and launcher icon customization are independent, so you can use Android system colors without giving up your preferred Mizu icon.
+
+## Discord Rich Presence (optional)
+
+Install and sign in to the Discord app on the same Android device. In Mizu, turn on **Settings → Playback → Discord Rich Presence**. Builds with the SDK already include Mizu's public Application ID. Mizu shares the current track, artist, album, and playback timing. It does not need a Discord password, token, or client secret.
+
+To build with [Discord Social SDK 1.10 or later](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence), download and extract the official C++ SDK. Point Gradle at the directory containing `lib/release/discord_partner_sdk.aar` and `License-Notices.txt`. The native bridge uses Android NDK `27.3.13750724` and CMake `3.22.1`.
+
+```sh
+./gradlew :androidApp:assembleDebug -PmizuDiscordSdkDir=/path/to/discord_social_sdk
+```
+
+On Windows, use `gradlew.bat` and a path such as `C:/sdk/discord_social_sdk`. To use a different application, override the built-in ID with `-PmizuDiscordApplicationId=<public ID>`. Without `mizuDiscordSdkDir`, the build does not include the Discord SDK or native bridge. The download remains outside this repository.
 
 ## Contributing
 

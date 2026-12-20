@@ -122,10 +122,9 @@ fun NowPlayingSliderStyleDialog(
 												),
 											)
 										},
-										thumb = { sliderState ->
+										thumb = {
 											SliderDefaults.Thumb(
 												interactionSource = remember { MutableInteractionSource() },
-												sliderState = sliderState,
 												thumbSize = DpSize(16.dp, 16.dp),
 												modifier = Modifier.clip(CircleShape)
 											)

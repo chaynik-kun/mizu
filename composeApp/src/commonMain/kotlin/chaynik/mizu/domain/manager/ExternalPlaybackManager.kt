@@ -18,6 +18,9 @@ interface ExternalPlaybackManager {
 	suspend fun next()
 	suspend fun previous()
 	suspend fun playItem(item: RemotePlaybackItem, queue: List<RemotePlaybackItem>, startIndex: Int, positionMs: Long)
+	/** 与输出切换互斥；回调不可重入管理器 */
+	suspend fun runLocalPlayback(action: suspend () -> Unit): Boolean
+	suspend fun stopForSessionChange()
 }
 
 interface RemotePlaybackBackend {

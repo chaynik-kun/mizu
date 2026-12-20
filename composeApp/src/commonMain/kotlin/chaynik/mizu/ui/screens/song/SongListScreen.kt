@@ -40,7 +40,7 @@ import chaynik.mizu.ui.components.layouts.PullToRefreshBox
 import chaynik.mizu.ui.components.layouts.RootBottomBar
 import chaynik.mizu.ui.components.layouts.RootTopBar
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.screens.share.dialogs.ShareDialog
 import chaynik.mizu.ui.screens.song.components.SongListScreenSortButton
 import chaynik.mizu.ui.screens.song.components.songListScreenContent
@@ -61,7 +61,7 @@ fun SongListScreen(
 		viewModelStoreOwner = if (nested) {
 			LocalViewModelStoreOwner.current!!
 		} else {
-			koinInject<PersistentViewModelStoreOwner>()
+			LocalPersistentViewModelStoreOwner.current
 		}
 	)
 	val preferenceManager = koinInject<PreferenceManager>()

@@ -2,6 +2,7 @@ package chaynik.mizu.ui.screens.share.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -20,14 +21,17 @@ class ShareDialogViewModel(
 		id: String,
 		expiry: Duration?
 	) {
+		val identity = sessionManager.sessionIdentity.value
 		viewModelScope.launch {
 			state.value = UiState.Loading()
 			try {
 				val expiration = expiry?.let { Clock.System.now() + it }
-				val url = sessionManager.api
-					.createShare(listOf(id), expiresAt = expiration)
-					.url
+				val url = sessionManager.withSession(identity) {
+					it.createShare(listOf(id), expiresAt = expiration).url
+				}
 				state.value = UiState.Success(url)
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				state.value = UiState.Error(e)
 			}

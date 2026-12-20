@@ -1,45 +1,55 @@
 package chaynik.mizu.domain.manager
 
-import coil3.SingletonImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.size.Size
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeoutConfig
-import io.ktor.client.plugins.onDownload
-import io.ktor.client.request.prepareRequest
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.HttpMethod
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import chaynik.mizu.data.database.dao.AlbumDao
 import chaynik.mizu.data.database.dao.DownloadDao
+import chaynik.mizu.data.database.dao.LEGACY_DOWNLOAD_NAMESPACE
 import chaynik.mizu.data.database.dao.LyricDao
 import chaynik.mizu.data.database.entities.DownloadEntity
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.data.database.entities.LyricEntity
 import chaynik.mizu.domain.models.DomainSong
 import chaynik.mizu.domain.models.DomainSongCollection
+import chaynik.mizu.domain.models.ServerConnectionProfile
 import chaynik.mizu.domain.repositories.LyricsRepository
+import chaynik.mizu.domain.server.MusicServerApi
+import chaynik.mizu.domain.server.ServerType
 import chaynik.mizu.util.core.Logger
 import chaynik.mizu.util.core.PlatformType
+import chaynik.mizu.util.ui.artwork
+import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.size.Size
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.utils.io.ByteReadChannel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import coil3.PlatformContext as CoilPlatformContext
 
 class DownloadManager(
@@ -55,26 +65,29 @@ class DownloadManager(
 	private val platformType: PlatformType,
 	private val httpClientFactory: ServerHttpClientFactory
 ) {
-	private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-	private val client = httpClientFactory.create(
-		requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS,
-		socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-	)
-	private val activeDownloadsMutex = Mutex()
-	private val activeDownloads = mutableMapOf<String, Job>()
-	private val downloadSemaphore =
-		Semaphore(10)// idk a good number, maybe u should be able to choose
-
-	private var libraryDownloadJob: Job? = null
-
-	val allDownloads = downloadDao.getAllDownloads().map { it.toImmutableList() }
-	val downloadCount = downloadDao.getDownloadsCount()
-	val downloadSize = allDownloads.map { downloads ->
-		downloads
-			.filter { it.status == DownloadStatus.DOWNLOADED }
-			.mapNotNull { it.filePath }
-			.sumOf(storageManager::getFileSize)
+	private data class DownloadSession(
+		val ticket: SessionIdentity,
+		val api: MusicServerApi,
+		val profile: ServerConnectionProfile,
+		val type: ServerType,
+		val coverSize: String
+	) {
+		val namespace get() = ticket.namespace
 	}
+
+	private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+	private val jobs = DownloadJobs(scope, sessionManager.sessionIdentity)
+	private val legacyCleanup = LegacyDownloadCleanup(storageManager::clearLegacyDownloads, downloadDao::clearAllDownloads)
+	private val downloadSemaphore = Semaphore(MAX_PARALLEL_DOWNLOADS)
+	private val recoveryMutex = Mutex()
+	private val recoveredNamespaces = mutableSetOf<String>()
+	private val visibleDownloads = MutableStateFlow<ImmutableList<DownloadEntity>?>(null)
+
+	val allDownloads: Flow<ImmutableList<DownloadEntity>> = visibleDownloads.filterNotNull()
+	val downloadCount = allDownloads.map { list -> list.count { it.completedPath != null } }.distinctUntilChanged()
+	val downloadSize = allDownloads.map { it.mapNotNull(DownloadEntity::completedPath) }
+		.distinctUntilChanged()
+		.map { it.sumOf(storageManager::getFileSize) }
 
 	val downloadedSongs: StateFlow<Map<String, String>>
 		field = MutableStateFlow(emptyMap())
@@ -86,327 +99,357 @@ class DownloadManager(
 		field = MutableStateFlow(0f)
 
 	init {
+		sessionManager.addBeforeSessionChange {
+			jobs.close(::clearVisibleDownloads)
+			recoveryMutex.withLock { }
+		}
 		scope.launch {
-			allDownloads.collectLatest { downloads ->
-			downloadedSongs.value = downloads
-					.filter { it.status == DownloadStatus.DOWNLOADED }
-					.mapNotNull { download -> download.filePath?.let { download.songId to it } }
-					.toMap()
-			}
-		}
-	}
-
-	fun getDownloadedFilePath(songId: String): String? {
-		return downloadedSongs.value[songId]
-	}
-
-	fun downloadSong(song: DomainSong): Job {
-		val job = scope.launch(Dispatchers.IO) {
-			val alreadyActive =
-				activeDownloadsMutex.withLock { activeDownloads.containsKey(song.id) }
-			if (alreadyActive) return@launch
-
-			try {
-				val currentJob = coroutineContext[Job] ?: return@launch
-				activeDownloadsMutex.withLock { activeDownloads[song.id] = currentJob }
-
-				downloadSemaphore.withPermit {
-					executeDownloadProcess(song)
+			jobs.tickets.collectLatest { ticket ->
+				if (ticket == null) {
+					jobs.publish(null, ::clearVisibleDownloads)
+					return@collectLatest
 				}
-			} finally {
-				activeDownloadsMutex.withLock { activeDownloads.remove(song.id) }
+				recoverDownloads(ticket)
+				downloadDao.getAllDownloads(ticket.namespace).collect { downloads ->
+					jobs.publish(ticket) {
+						downloadedSongs.value = downloads.mapNotNull { row ->
+							row.completedPath?.let { row.songId to it }
+						}.toMap()
+						visibleDownloads.value = downloads.toImmutableList()
+					}
+				}
 			}
 		}
-		return job
 	}
+
+	private fun clearVisibleDownloads() {
+		downloadedSongs.value = emptyMap()
+		visibleDownloads.value = persistentListOf()
+		isDownloadingLibrary.value = false
+		libraryDownloadProgress.value = 0f
+	}
+
+	private suspend fun recoverDownloads(ticket: SessionIdentity) = withContext(Dispatchers.IO) {
+		recoveryMutex.withLock {
+			if (!jobs.isCurrent(ticket) || ticket.namespace in recoveredNamespaces) return@withLock
+			val namespace = ticket.namespace
+			downloadDao.markInterruptedDownloads(namespace)
+			val completed = downloadDao.getAllDownloadsList(namespace).filter { it.status == DownloadStatus.DOWNLOADED }
+			val retained = mutableSetOf<String>()
+			for (row in completed) {
+				val path = row.completedPath
+				if (path != null && storageManager.getFileSize(path) > 0L) {
+					retained.add(path)
+				} else {
+					downloadDao.insertDownload(row.copy(status = DownloadStatus.FAILED, progress = 0f, filePath = null))
+				}
+			}
+			storageManager.recoverDownloads(namespace, retained)
+			recoveredNamespaces.add(namespace)
+		}
+	}
+
+	fun getDownloadedFilePath(songId: String): String? =
+		if (sessionManager.sessionNamespace.isEmpty()) null else downloadedSongs.value[songId]
+
+	suspend fun getCurrentDownloads(): List<DownloadEntity> {
+		val ticket = jobs.ticket() ?: return emptyList()
+		recoverDownloads(ticket)
+		val rows = downloadDao.getAllDownloadsList(ticket.namespace)
+		return if (jobs.isCurrent(ticket)) rows else emptyList()
+	}
+
+	private fun captureSession(): DownloadSession? {
+		val ticket = jobs.ticket() ?: return null
+		val connection = sessionManager.connectionFor(ticket) ?: return null
+		val profile = connection.profile
+		val session = DownloadSession(
+			ticket, connection.api,
+			profile.copy(timeoutPolicy = profile.timeoutPolicy.copy(
+				requestMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS,
+				socketMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+			)),
+			connection.type, "${preferenceManager.coverArtQuality.value}"
+		)
+		return session.takeIf { jobs.isCurrent(ticket) }
+	}
+
+	fun downloadSong(song: DomainSong): Job =
+		captureSession()?.let { scheduleDownload(it, song) } ?: completedJob()
+
+	private fun scheduleDownload(session: DownloadSession, song: DomainSong, fromLibrary: Boolean = false): Job =
+		jobs.start(session.ticket, song.id, fromLibrary) {
+			downloadSemaphore.withPermit {
+				recoverDownloads(session.ticket)
+				if (jobs.isCurrent(session.ticket)) executeDownloadProcess(session, song)
+			}
+		}
 
 	suspend fun downloadCollection(collection: DomainSongCollection) {
-		collection.songs
-			.filter { !isDownloaded(it.id) }
-			.forEach { downloadSong(it) }
+		val session = captureSession() ?: return
+		collection.songs.distinctBy { it.id }.forEach { scheduleDownload(session, it) }
 	}
 
 	fun downloadEntireLibrary(songs: List<DomainSong>) {
-		if (isDownloadingLibrary.value) return
-
-		libraryDownloadJob = scope.launch(Dispatchers.IO) {
-			try {
+		val session = captureSession() ?: return
+		jobs.start(session.ticket, songId = null) {
+			jobs.publish(session.ticket) {
 				isDownloadingLibrary.value = true
 				libraryDownloadProgress.value = 0f
-
-				val songsToDownload = songs.filter { !isDownloaded(it.id) }
-				val totalToDownload = songsToDownload.size
-
-				if (totalToDownload == 0) {
-					isDownloadingLibrary.value = false
-					libraryDownloadProgress.value = 1f
-					return@launch
+			}
+			try {
+				recoverDownloads(session.ticket)
+				val downloaded = downloadDao.getAllDownloadsList(session.namespace)
+					.filter { it.completedPath != null }.mapTo(mutableSetOf()) { it.songId }
+				val pending = songs.distinctBy { it.id }.filterNot { it.id in downloaded }
+				if (pending.isEmpty()) {
+					jobs.publish(session.ticket) { libraryDownloadProgress.value = 1f }
+					return@start
 				}
-
-				val downloadQueue = Channel<DomainSong>(Channel.UNLIMITED)
-				songsToDownload.forEach { downloadQueue.trySend(it) }
-				downloadQueue.close()
-
-				var processedCount = 0
-				val progressMutex = Mutex()
-
-				val workers = List(10) {
-					launch {
-						for (song in downloadQueue) {
-							downloadSong(song).join()
-
-							progressMutex.withLock {
-								processedCount++
-								libraryDownloadProgress.value =
-									processedCount.toFloat() / totalToDownload.toFloat()
+				val queue = Channel<DomainSong>(Channel.UNLIMITED)
+				pending.forEach { queue.trySend(it) }
+				queue.close()
+				var processed = 0
+				coroutineScope {
+					repeat(minOf(MAX_PARALLEL_DOWNLOADS, pending.size)) {
+						launch {
+							for (song in queue) {
+								scheduleDownload(session, song, fromLibrary = true).join()
+								jobs.publish(session.ticket) {
+									processed++
+									libraryDownloadProgress.value = processed.toFloat() / pending.size
+								}
 							}
 						}
 					}
 				}
-
-				workers.joinAll()
-				isDownloadingLibrary.value = false
-
-			} catch (_: CancellationException) {
-				isDownloadingLibrary.value = false
-				libraryDownloadProgress.value = 0f
+			} catch (error: CancellationException) {
+				jobs.publish(session.ticket) { libraryDownloadProgress.value = 0f }
+				throw error
+			} finally {
+				jobs.publish(session.ticket) { isDownloadingLibrary.value = false }
 			}
 		}
 	}
 
-	fun cancelAllActiveDownloads() {
-		libraryDownloadJob?.cancel()
-		libraryDownloadJob = null
+	fun cancelAllActiveDownloads(): Job = mutateDownloads {
 		isDownloadingLibrary.value = false
 		libraryDownloadProgress.value = 0f
-
-		scope.launch(Dispatchers.IO) {
-			val jobsToCancel = activeDownloadsMutex.withLock {
-				val copy = activeDownloads.toMap()
-				activeDownloads.clear()
-				copy
-			}
-
-			jobsToCancel.forEach { (songId, job) ->
-				job.cancel()
-				val existing = downloadDao.getDownloadById(songId)
-				if (existing?.status == DownloadStatus.DOWNLOADING) {
-					downloadDao.deleteDownload(songId)
-				}
-			}
-		}
 	}
 
-	fun cancelDownload(songId: String) {
-		scope.launch(Dispatchers.IO) {
-			activeDownloadsMutex.withLock {
-				activeDownloads[songId]?.cancel()
-				activeDownloads.remove(songId)
-			}
-
-			val existing = downloadDao.getDownloadById(songId)
-			if (existing?.status == DownloadStatus.DOWNLOADING
-				|| existing?.status == DownloadStatus.FAILED
-			) {
-				downloadDao.deleteDownload(songId)
-			}
-		}
-	}
+	fun cancelDownload(songId: String): Job = cancelDownloads(setOf(songId))
 
 	fun cancelCollectionDownload(collection: DomainSongCollection) {
-		collection.songs.forEach { song ->
-			cancelDownload(song.id)
-		}
+		cancelDownloads(collection.songs.mapTo(mutableSetOf()) { it.id })
 	}
 
-	fun deleteDownload(songId: String) {
-		cancelDownload(songId)
-		scope.launch {
-			val download = downloadDao.getDownloadById(songId)
-			download?.filePath?.let { storageManager.deleteFile(it) }
-			downloadDao.deleteDownload(songId)
-		}
+	private fun cancelDownloads(songIds: Set<String>): Job = mutateDownloads(songIds) { namespace ->
+		songIds.forEach { downloadDao.deleteIncompleteDownload(namespace, it) }
 	}
+
+	fun deleteDownload(songId: String): Job = deleteDownloads(setOf(songId))
 
 	fun deleteDownloadedCollection(collection: DomainSongCollection) {
-		collection.songs.forEach { song ->
-			deleteDownload(song.id)
+		deleteDownloads(collection.songs.mapTo(mutableSetOf()) { it.id })
+	}
+
+	private fun deleteDownloads(songIds: Set<String>): Job = mutateDownloads(songIds) { namespace ->
+		for (songId in songIds) {
+			val path = downloadDao.getDownloadById(namespace, songId)?.filePath
+			if (path == null || storageManager.deleteFile(namespace, path)) {
+				downloadDao.deleteDownload(namespace, songId)
+			} else {
+				Logger.w("DownloadManager", "Could not delete downloaded audio")
+			}
 		}
 	}
 
 	suspend fun isDownloaded(songId: String): Boolean {
-		return downloadDao.getDownloadById(songId)?.status == DownloadStatus.DOWNLOADED
+		val ticket = jobs.ticket() ?: return false
+		recoverDownloads(ticket)
+		val path = downloadDao.getDownloadById(ticket.namespace, songId)?.completedPath
+		return path != null && jobs.isCurrent(ticket)
 	}
 
 	fun getCollectionDownloadStatus(songIds: List<String>): Flow<DownloadStatus> {
+		val ids = songIds.toSet()
 		return allDownloads.map { downloads ->
-			val collectionDownloads = downloads.filter { it.songId in songIds }
+			val collection = downloads.filter { it.songId in ids }
 			when {
-				collectionDownloads.isEmpty() -> DownloadStatus.NOT_DOWNLOADED
-				collectionDownloads.any { it.status == DownloadStatus.DOWNLOADING } -> DownloadStatus.DOWNLOADING
-				collectionDownloads.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
-				(collectionDownloads.size == songIds.size &&
-					collectionDownloads.all { it.status == DownloadStatus.DOWNLOADED })
-					-> DownloadStatus.DOWNLOADED
-
+				collection.isEmpty() -> DownloadStatus.NOT_DOWNLOADED
+				collection.any { it.status == DownloadStatus.DOWNLOADING } -> DownloadStatus.DOWNLOADING
+				collection.any { it.status == DownloadStatus.FAILED } -> DownloadStatus.FAILED
+				collection.size == ids.size && collection.all { it.completedPath != null } -> DownloadStatus.DOWNLOADED
 				else -> DownloadStatus.NOT_DOWNLOADED
 			}
-		}
+		}.distinctUntilChanged()
 	}
 
-	fun clearAllDownloads() {
-		scope.launch(Dispatchers.IO) {
-			cancelAllActiveDownloads()
-			storageManager.clearDownloads()
-			downloadDao.clearAllDownloads()
-			Logger.i("DownloadManager", "cleared all downloads")
-		}
+	fun clearAllDownloads(): Job = mutateDownloads { namespace ->
+		storageManager.clearDownloads(namespace)
+		downloadDao.clearAllDownloads(namespace)
+		clearVisibleDownloads()
 	}
 
-	private suspend fun executeDownloadProcess(song: DomainSong) {
-		try {
-			Logger.i("DownloadManager", "beginning download for ${song.id}")
-			downloadDao.insertDownload(DownloadEntity(song.id, DownloadStatus.DOWNLOADING, 0f))
+	internal suspend fun clearLegacyDownloads() = legacyCleanup.clear()
 
-			cacheCoverArt(song.coverArtId)
-			cacheAlbumCoverArt(song.albumId)
-			cacheLyrics(song)
-			downloadAudioFile(song)
-
-		} catch (e: Exception) {
-			if (e is CancellationException) throw e
-			Logger.e("DownloadManager", "Failed to download song ${song.id}", e)
-			downloadDao.insertDownload(DownloadEntity(song.id, DownloadStatus.FAILED, 0f))
-		} finally {
-			activeDownloadsMutex.withLock {
-				activeDownloads.remove(song.id)
+	private fun mutateDownloads(songIds: Set<String>? = null, mutation: suspend (String) -> Unit): Job {
+		val ticket = jobs.ticket() ?: return completedJob()
+		return scope.launch {
+			try {
+				jobs.stop(ticket, songIds) {
+					recoverDownloads(ticket)
+					mutation(ticket.namespace)
+				}
+			} catch (error: CancellationException) {
+				throw error
+			} catch (error: Exception) {
+				Logger.w("DownloadManager", "Download cleanup failed (${error::class.simpleName})")
 			}
 		}
 	}
 
-	private suspend fun cacheCoverArt(coverId: String?) {
-		if (coverId == null) return
+	private suspend fun executeDownloadProcess(session: DownloadSession, song: DomainSong) {
+		val namespace = session.namespace
+		if (downloadDao.getDownloadById(namespace, song.id)?.completedPath != null) return
+		val row = DownloadEntity(song.id, DownloadStatus.DOWNLOADING, namespace = namespace)
+		var savedPath: String? = null
+		var committed = false
+		try {
+			downloadDao.insertDownload(row)
+			val (bitrate, format) = downloadQuality()
+			val extension = format ?: song.fileExtension
+			val target = storageManager.getDownloadPath(namespace, song.id, extension)
+			val url = session.api.getStreamUrl(id = song.id, maxBitRate = bitrate, format = format)
+			transferAudio(session, song.id, url) { body ->
+				storageManager.saveFile(target, body) { savedPath = target }
+			}
+			currentCoroutineContext().ensureActive()
+			withContext(NonCancellable) {
+				downloadDao.insertDownload(row.copy(status = DownloadStatus.DOWNLOADED, progress = 1f, filePath = target))
+				committed = true
+			}
+		} catch (error: Exception) {
+			if (!committed) withContext(NonCancellable) {
+				savedPath?.let { storageManager.deleteFile(namespace, it) }
+				if (error is CancellationException) {
+					downloadDao.deleteIncompleteDownload(namespace, song.id)
+				} else {
+					downloadDao.insertDownload(row.copy(status = DownloadStatus.FAILED))
+				}
+			}
+			if (error is CancellationException) throw error
+			Logger.w("DownloadManager", "Audio download failed (${error::class.simpleName})")
+			return
+		}
 
-		Logger.i("DownloadManager", "caching cover art for $coverId")
-		val coverArtUrl = sessionManager.getCoverArtUrl(coverId)
+		cacheDownloadMetadata(session, song)
+	}
 
-		val imageRequest = ImageRequest.Builder(coilPlatformContext)
-			.data(coverArtUrl)
+	private suspend fun cacheDownloadMetadata(session: DownloadSession, song: DomainSong) {
+		cacheSafely { cacheCoverArt(session, song.coverArtId) }
+		cacheSafely {
+			val coverId = song.albumId?.let { albumDao.getAlbumById(it)?.album?.coverArtId }
+			if (coverId != song.coverArtId) cacheCoverArt(session, coverId)
+		}
+		cacheSafely {
+			val result = lyricsRepository.fetchLyrics(song, session.api)
+			if (result?.rawContent != null) {
+				lyricDao.insertLyrics(LyricEntity(song.id, result.rawContent, result.providerName))
+			}
+		}
+	}
+
+	private suspend inline fun cacheSafely(block: () -> Unit) {
+		try {
+			currentCoroutineContext().ensureActive()
+			block()
+		} catch (error: CancellationException) {
+			throw error
+		} catch (error: Exception) {
+			Logger.w("DownloadManager", "Could not cache download metadata (${error::class.simpleName})")
+		}
+	}
+
+	private suspend fun cacheCoverArt(session: DownloadSession, coverId: String?) {
+		if (coverId.isNullOrBlank()) return
+		val url = session.api.getCoverArtUrl(coverId, size = session.coverSize, auth = true)
+		val artwork = ServerArtwork(
+			url, accountArtworkKey(session.namespace, coverId),
+			headersForDestination(session.profile.baseUrl, url, session.profile.customHeaders)
+		)
+		val request = ImageRequest.Builder(coilPlatformContext)
+			.artwork(artwork)
 			.size(Size.ORIGINAL)
-			.memoryCacheKey(coverId)
-			.diskCacheKey(coverId)
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.DISABLED)
 			.build()
-
-		SingletonImageLoader.get(coilPlatformContext).execute(imageRequest)
-		Logger.i("DownloadManager", "cached cover art for $coverId")
+		SingletonImageLoader.get(coilPlatformContext).execute(request)
 	}
 
-	private suspend fun cacheAlbumCoverArt(albumId: String?) {
-		if (albumId == null) return
-
-		try {
-			val albumWithSongs = albumDao.getAlbumById(albumId)
-			val albumCoverId = albumWithSongs?.album?.coverArtId
-
-			if (albumCoverId != null) {
-				Logger.i("DownloadManager", "Found album cover $albumCoverId for album $albumId")
-				cacheCoverArt(albumCoverId)
-			}
-		} catch (e: Exception) {
-			if (e is CancellationException) throw e
-			Logger.e("DownloadManager", "Failed to cache album cover art for album $albumId", e)
-		}
-	}
-
-	private suspend fun cacheLyrics(song: DomainSong) {
-		Logger.i("DownloadManager", "caching lyrics for ${song.id}")
-		try {
-			val lyricsResult = lyricsRepository.fetchLyrics(song)
-			if (lyricsResult != null && lyricsResult.rawContent != null) {
-				lyricDao.insertLyrics(
-					LyricEntity(
-						songId = song.id,
-						rawContent = lyricsResult.rawContent,
-						providerName = lyricsResult.providerName
-					)
-				)
-				Logger.i("DownloadManager", "cached lyrics for ${song.id}")
-			}
-		} catch (e: Exception) {
-			if (e is CancellationException) throw e
-			Logger.e("DownloadManager", "Failed to cache lyrics for ${song.id}", e)
-		}
-	}
-
-	private suspend fun downloadAudioFile(song: DomainSong) {
-		var lastProgress = 0f
-		var progressJob: Job? = null
-
-		val isCellular = connectivityManager.isCellular.value
-		val bitrate = if (preferenceManager.isAdvancedDownloadTranscodingActive) {
-			if (isCellular) preferenceManager.customDownloadMaxBitrateCellular else preferenceManager.customDownloadMaxBitrateWifi
+	private fun downloadQuality(): Pair<Int, String?> {
+		val cellular = connectivityManager.isCellular.value
+		val (bitrate, format) = if (preferenceManager.isAdvancedDownloadTranscodingActive) {
+			if (cellular) preferenceManager.customDownloadMaxBitrateCellular to preferenceManager.customDownloadFormatCellular
+			else preferenceManager.customDownloadMaxBitrateWifi to preferenceManager.customDownloadFormatWifi
 		} else {
-			val quality = if (isCellular) preferenceManager.downloadQualityCellular else preferenceManager.downloadQualityWifi
-			if (platformType == PlatformType.Android) quality.bitrateAndroid else quality.bitrateIos
+			val quality = if (cellular) preferenceManager.downloadQualityCellular else preferenceManager.downloadQualityWifi
+			if (platformType == PlatformType.Android) quality.bitrateAndroid to quality.containerAndroid
+			else quality.bitrateIos to quality.containerIos
 		}
-		val container = if (preferenceManager.isAdvancedDownloadTranscodingActive) {
-			if (isCellular) preferenceManager.customDownloadFormatCellular else preferenceManager.customDownloadFormatWifi
-		} else {
-			val quality = if (isCellular) preferenceManager.downloadQualityCellular else preferenceManager.downloadQualityWifi
-			if (platformType == PlatformType.Android) quality.containerAndroid else quality.containerIos
-		}
+		return bitrate to format?.takeIf { it.isNotBlank() }
+	}
 
-		val extension = container?.takeIf { it.isNotBlank() } ?: song.fileExtension
-
-		val request = client.prepareRequest(
-			sessionManager.api.getStreamUrl(
-				id = song.id,
-				maxBitRate = bitrate,
-				format = container?.takeIf { it.isNotBlank() }
-			) + "&estimateContentLength=true"
-		) {
-			method = HttpMethod.Get
-			onDownload { bytesSentTotal, contentLength ->
-				if (contentLength != null && contentLength > 0L) {
-					val progress = (bytesSentTotal.toDouble() / contentLength).toFloat()
-					if (progress - lastProgress >= 0.01f || progress == 1f) {
-						lastProgress = progress
-						Logger.i("DownloadManager", "downloading ${song.id} $progress")
-
-						progressJob?.cancel()
-
-						progressJob = scope.launch {
-							downloadDao.updateProgress(
-								song.id,
-								DownloadStatus.DOWNLOADING,
-								progress
-							)
-						}
-					}
-				} else {
-					Logger.i("DownloadManager", "downloaded ${song.id}")
+	private suspend fun transferAudio(
+		session: DownloadSession,
+		songId: String,
+		url: String,
+		write: suspend (ByteReadChannel) -> Unit
+	) = coroutineScope {
+		val progress = MutableStateFlow(0f)
+		val persistProgress = launch {
+			var last = 0f
+			progress.collect { latest ->
+				if (latest - last >= 0.01f) {
+					downloadDao.updateProgress(session.namespace, songId, latest)
+					last = latest
 				}
 			}
 		}
+		try {
+			httpClientFactory.create(session.profile).use { client ->
+				client.prepareAudioDownload(url) { received, total ->
+					if (total != null && total > 0L) {
+						progress.value = (received.toDouble() / total).toFloat().coerceIn(0f, 0.99f)
+					}
+				}.saveAudioTo(write)
+			}
+		} finally {
+			withContext(NonCancellable) { persistProgress.cancelAndJoin() }
+		}
+	}
 
-		request.execute { response ->
-			Logger.i("DownloadManager", "writing download for ${song.id}")
-			val path = storageManager.getDownloadPath(song.id, extension)
-			storageManager.saveFile(path, response.bodyAsChannel())
-			Logger.i("DownloadManager", "wrote download for ${song.id}")
+	private companion object {
+		const val MAX_PARALLEL_DOWNLOADS = 10
+		fun completedJob(): Job = Job().apply { complete() }
+	}
+}
 
-			progressJob?.cancel()
+private val DownloadEntity.completedPath: String?
+	get() = filePath?.takeIf { status == DownloadStatus.DOWNLOADED }
 
-			downloadDao.insertDownload(
-				DownloadEntity(
-					song.id,
-					DownloadStatus.DOWNLOADED,
-					1f,
-					path
-				)
-			)
+internal class LegacyDownloadCleanup(
+	private val clearFiles: () -> Unit,
+	private val clearRows: suspend (String) -> Unit
+) {
+	private val mutex = Mutex()
+
+	suspend fun clear() = withContext(Dispatchers.IO) {
+		mutex.withLock {
+			withContext(NonCancellable) {
+				clearFiles()
+				clearRows(LEGACY_DOWNLOAD_NAMESPACE)
+			}
 		}
 	}
 }

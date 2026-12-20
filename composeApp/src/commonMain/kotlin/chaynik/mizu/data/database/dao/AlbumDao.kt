@@ -1,5 +1,6 @@
 package chaynik.mizu.data.database.dao
 
+import kotlin.time.Instant
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -7,6 +8,7 @@ import androidx.room3.Query
 import androidx.room3.RawQuery
 import androidx.room3.RoomRawQuery
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 import chaynik.mizu.data.database.entities.AlbumEntity
 import chaynik.mizu.data.database.relations.AlbumWithSongs
@@ -47,6 +49,9 @@ interface AlbumDao {
 	@Query("SELECT userRating FROM AlbumEntity WHERE albumId = :albumId")
 	suspend fun getAlbumRating(albumId: String): Int?
 
+	@Query("SELECT starredAt FROM AlbumEntity WHERE albumId = :id")
+	suspend fun getStarredAt(id: String): Instant?
+
 	@Transaction
 	@Query("SELECT * FROM AlbumEntity WHERE artistId = :artistId ORDER BY year DESC")
 	fun getAlbumsByArtist(artistId: String): Flow<List<AlbumWithSongs>>
@@ -63,10 +68,10 @@ interface AlbumDao {
 	@Query("SELECT * FROM AlbumEntity WHERE name LIKE '%' || :query || '%' COLLATE NOCASE")
 	suspend fun searchAlbumsList(query: String): List<AlbumWithSongs>
 
-	@Insert(onConflict = OnConflictStrategy.REPLACE)
+	@Upsert
 	suspend fun insertAlbum(album: AlbumEntity)
 
-	@Insert(onConflict = OnConflictStrategy.REPLACE)
+	@Upsert
 	suspend fun insertAlbums(albums: List<AlbumEntity>)
 
 	@Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -106,4 +111,10 @@ interface AlbumDao {
 			}
 		}
 	}
+
+	@Query("UPDATE AlbumEntity SET starredAt = :starredAt WHERE albumId = :id")
+	suspend fun setStarredAt(id: String, starredAt: Instant?)
+
+	@Query("UPDATE AlbumEntity SET userRating = :rating WHERE albumId = :id")
+	suspend fun setRating(id: String, rating: Int)
 }

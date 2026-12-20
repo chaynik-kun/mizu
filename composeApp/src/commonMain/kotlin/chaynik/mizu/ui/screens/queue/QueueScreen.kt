@@ -37,10 +37,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.launch
+import chaynik.mizu.domain.manager.ExternalPlaybackManager
+import chaynik.mizu.domain.manager.PlaybackCacheManager
+import chaynik.mizu.domain.models.PlaybackTarget
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.action_clear_queue
 import mizu.composeapp.generated.resources.count_songs
 import mizu.composeapp.generated.resources.info_no_queue
+import mizu.composeapp.generated.resources.notice_cast_queue_locked
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -68,11 +72,16 @@ fun QueueScreen() {
 	val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
 	val downloadedSongs by viewModel.downloadedSongs.collectAsStateWithLifecycle()
 	val queue = playerState.queue
+	val targetState by koinInject<ExternalPlaybackManager>().state.collectAsStateWithLifecycle()
+	val isLocalPlayback = targetState.activeTarget is PlaybackTarget.Local
+	val cachedSongs by koinInject<PlaybackCacheManager>().fullyCachedSongIds.collectAsStateWithLifecycle()
 
 	val haptic = LocalHapticFeedback.current
 	val draggableState = rememberDraggableListState(viewModel.listState) { from, to ->
-		player.moveQueueItem(from, to)
-		haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+		if (isLocalPlayback) {
+			player.moveQueueItem(from, to)
+			haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+		}
 	}
 
 	LaunchedEffect(playerState.currentIndex) {
@@ -142,6 +151,7 @@ fun QueueScreen() {
 					color = MaterialTheme.colorScheme.onSurfaceVariant
 				)
 				TextButton(
+					enabled = isLocalPlayback,
 					onClick = {
 						haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 						player.clearQueue()
@@ -153,6 +163,15 @@ fun QueueScreen() {
 					Text(stringResource(Res.string.action_clear_queue))
 				}
 			}
+		}
+
+		if (!isLocalPlayback && queue.isNotEmpty()) {
+			Text(
+				text = stringResource(Res.string.notice_cast_queue_locked),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+			)
 		}
 
 		LazyColumn(
@@ -182,17 +201,20 @@ fun QueueScreen() {
 					isDragging = isDragging,
 					draggableState = draggableState,
 					onClick = dropUnlessResumed {
-						if (playerState.currentIndex != index) {
+						if (isLocalPlayback && playerState.currentIndex != index) {
 							player.playAt(index)
 							animateToDismiss()
 						}
 					},
 					onRemove = {
-						haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-						player.removeFromQueue(index)
+						if (isLocalPlayback) {
+							haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+							player.removeFromQueue(index)
+						}
 					},
 					isOffline = !isOnline,
-					isDownloaded = downloadedSongs.containsKey(song.id)
+					isDownloaded = downloadedSongs.containsKey(song.id) || song.id in cachedSongs,
+					isEditable = isLocalPlayback
 				)
 			}
 			if (queue.isEmpty()) {

@@ -74,7 +74,11 @@ tasks {
 extensions.configure<KotlinMultiplatformExtension> {
 	extensions.configure<KotlinMultiplatformAndroidLibraryExtension> {
 		namespace = "chaynik.mizu"
-		compileSdk = libs.versions.android.compileSdk.get().toInt()
+		compileSdk {
+			version = release(libs.versions.android.compileSdk.get().toInt()) {
+				minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+			}
+		}
 		minSdk = libs.versions.android.minSdk.get().toInt()
 
 		androidResources.enable = true
@@ -124,13 +128,13 @@ extensions.configure<KotlinMultiplatformExtension> {
 
 		getByName("androidHostTest").dependencies {
 			implementation(kotlin("test"))
-			implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+			implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 			implementation("com.russhwolf:multiplatform-settings-test:1.3.0")
 		}
 	}
 
 	compilerOptions {
-		freeCompilerArgs.addAll("-Xexpect-actual-classes", "-Xexplicit-backing-fields")
+		freeCompilerArgs.add("-Xexpect-actual-classes")
 	}
 }
 

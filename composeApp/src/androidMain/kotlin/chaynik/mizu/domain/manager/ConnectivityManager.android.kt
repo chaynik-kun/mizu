@@ -7,19 +7,20 @@ import android.net.NetworkCapabilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import com.russhwolf.settings.Settings
+import chaynik.mizu.domain.server.ServerType
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
@@ -33,14 +34,11 @@ import android.net.ConnectivityManager as AndroidConnectivityManager
 actual class ConnectivityManager(
 	context: Context,
 	private val preferenceManager: PreferenceManager,
-	private val settings: Settings,
+	private val sessionManager: SessionManager,
 	private val httpClientFactory: ServerHttpClientFactory
 ) {
 	private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 	private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as AndroidConnectivityManager
-	private val probeNow = Channel<Unit>(Channel.CONFLATED)
-	private var probeClientSignature: String? = null
-	private var probeClient: io.ktor.client.HttpClient? = null
 	private val mutableServerState = kotlinx.coroutines.flow.MutableStateFlow<ServerConnectionState>(ServerConnectionState.Unknown)
 	actual val serverState: StateFlow<ServerConnectionState> = mutableServerState
 
@@ -63,7 +61,8 @@ actual class ConnectivityManager(
 	actual val isCellular = networkState.map { it.transport == NetworkTransport.CELLULAR }
 		.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, false)
 
-	actual val isOnline = combine(networkState, serverState, preferenceManager.offlineModeFlow) { network, server, mode ->
+	actual val isOnline = combine(networkState, serverState, preferenceManager.offlineModeFlow, sessionManager.sessionIdentity) { network, server, mode, identity ->
+		if (identity.namespace.isEmpty()) return@combine false
 		when (mode) {
 			OfflineMode.Forced -> false
 			OfflineMode.NoWiFi -> network.available && network.transport != NetworkTransport.CELLULAR && server == ServerConnectionState.Reachable
@@ -73,58 +72,46 @@ actual class ConnectivityManager(
 
 	init {
 		scope.launch {
-			var previous = NetworkState()
-			networkState.collect {
-				if (shouldProbeImmediately(previous, it)) probeNow.trySend(Unit)
-				if (!it.available) mutableServerState.value = ServerConnectionState.Unknown
-				previous = it
-			}
-		}
-		scope.launch {
-			val backoff = ReachabilityBackoff()
-			probeNow.trySend(Unit)
-			while (true) {
-				probeNow.receive()
-				if (!networkState.value.available) continue
-				mutableServerState.value = ServerConnectionState.Connecting
-				val instanceUrl = settings.getString("instanceUrl", "").trimEnd('/')
-				val result = if (instanceUrl.isBlank()) ServerConnectionState.Unknown else runCatching {
-					val status = probeClient(instanceUrl).get("$instanceUrl/rest/ping.view").status
-					when {
-						status.isSuccess() -> ServerConnectionState.Reachable
-						status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden -> ServerConnectionState.AuthenticationFailed
-						else -> ServerConnectionState.Unreachable
+			combine(networkState, sessionManager.sessionIdentity, preferenceManager.customHeadersFlow, preferenceManager.offlineModeFlow) { network, identity, headers, mode ->
+				ProbeRequest(network, identity, headers, mode)
+			}.collectLatest { (network, identity, _, mode) ->
+				mutableServerState.value = ServerConnectionState.Unknown
+				if (!network.available || identity.namespace.isEmpty() || mode == OfflineMode.Forced ||
+					(mode == OfflineMode.NoWiFi && network.transport == NetworkTransport.CELLULAR)) return@collectLatest
+				val connection = sessionManager.connectionFor(identity) ?: return@collectLatest
+				val baseUrl = connection.profile.baseUrl.trimEnd('/')
+				val path = if (connection.type == ServerType.JELLYFIN) "/System/Info/Public" else "/rest/ping.view"
+				val backoff = ReachabilityBackoff()
+				httpClientFactory.create(5_000, 8_000, 8_000, baseUrl, connection.profile.customHeaders).use { client ->
+					while (sessionManager.sessionIdentity.value == identity) {
+						if (mutableServerState.value != ServerConnectionState.Reachable) {
+							mutableServerState.value = ServerConnectionState.Connecting
+						}
+						val result = try {
+							val status = client.get(baseUrl + path).status
+							when {
+								status.isSuccess() -> ServerConnectionState.Reachable
+								status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden -> ServerConnectionState.AuthenticationFailed
+								else -> ServerConnectionState.Unreachable
+							}
+						} catch (error: CancellationException) {
+							throw error
+						} catch (error: Exception) {
+							if (error::class.simpleName?.contains("SSL", true) == true) ServerConnectionState.TlsFailure
+							else ServerConnectionState.Unreachable
+						}
+						if (sessionManager.sessionIdentity.value != identity) break
+						mutableServerState.value = result
+						if (result == ServerConnectionState.Reachable) backoff.reset()
+						delay(reachabilityRetryDelay(result, backoff))
 					}
-				}.getOrElse { error ->
-					if (error::class.simpleName?.contains("SSL", true) == true) ServerConnectionState.TlsFailure
-					else ServerConnectionState.Unreachable
 				}
-				mutableServerState.value = result
-				if (result == ServerConnectionState.Reachable) backoff.reset()
-				val delay = reachabilityRetryDelay(result, backoff)
-				withTimeoutOrNull(delay) { probeNow.receive() }
-				probeNow.trySend(Unit)
 			}
 		}
 	}
 
-	@Synchronized
-	private fun probeClient(instanceUrl: String): io.ktor.client.HttpClient {
-		val headers = preferenceManager.customHeadersMap()
-		val signature = "$instanceUrl\n${headers.entries.sortedBy { it.key }.joinToString()}"
-		if (probeClientSignature != signature) {
-			probeClient?.close()
-			probeClient = httpClientFactory.create(
-				connectTimeoutMillis = 5_000,
-				requestTimeoutMillis = 8_000,
-				socketTimeoutMillis = 8_000,
-				baseUrl = instanceUrl,
-				headers = headers
-			)
-			probeClientSignature = signature
-		}
-		return checkNotNull(probeClient)
-	}
+	private data class ProbeRequest(val network: NetworkState, val identity: SessionIdentity, val headers: String, val mode: OfflineMode)
+
 }
 
 private fun NetworkCapabilities.toNetworkState(metered: Boolean): NetworkState {

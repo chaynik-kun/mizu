@@ -2,6 +2,7 @@ package chaynik.mizu.ui.screens.settings.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,17 +16,20 @@ import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.domain.manager.SyncManager
 import chaynik.mizu.domain.manager.PlaybackCacheManager
-import chaynik.mizu.domain.repositories.DbRepository
+import chaynik.mizu.domain.manager.SnackBarManager
 import chaynik.mizu.domain.repositories.SongRepository
+import mizu.composeapp.generated.resources.Res
+import mizu.composeapp.generated.resources.error_clear_legacy_downloads
+import mizu.composeapp.generated.resources.notice_legacy_downloads_cleared
 
 class SettingsDataStorageViewModel(
 	private val syncManager: SyncManager,
-	private val dbRepository: DbRepository,
 	private val syncDao: SyncActionDao,
 	private val downloadManager: DownloadManager,
 	private val playbackCacheManager: PlaybackCacheManager,
 	private val songRepository: SongRepository,
-	connectivityManager: ConnectivityManager
+	connectivityManager: ConnectivityManager,
+	private val snackBarManager: SnackBarManager
 ) : ViewModel() {
 
 	val syncState = syncManager.syncState
@@ -46,6 +50,8 @@ class SettingsDataStorageViewModel(
 	)
 	val playbackCacheSize: StateFlow<Long>
 		field = MutableStateFlow(0L)
+	val isClearingLegacyDownloads: StateFlow<Boolean>
+		field = MutableStateFlow(false)
 
 	val isDownloadingLibrary = downloadManager.isDownloadingLibrary
 	val libraryDownloadProgress = downloadManager.libraryDownloadProgress
@@ -73,11 +79,9 @@ class SettingsDataStorageViewModel(
 
 	fun rebuildDatabase() {
 		viewModelScope.launch(Dispatchers.IO) {
-			dbRepository.removeEverything()
-			syncManager.stopPeriodicSync()
-			pendingActionCount.value = 0
+			syncManager.rebuildLibrary()
+			pendingActionCount.value = syncDao.getPendingActions().size
 		}
-		triggerManualSync()
 	}
 
 	fun removeAllActions() {
@@ -89,6 +93,22 @@ class SettingsDataStorageViewModel(
 
 	fun clearAllDownloads() {
 		downloadManager.clearAllDownloads()
+	}
+
+	fun clearLegacyDownloads() {
+		if (!isClearingLegacyDownloads.compareAndSet(false, true)) return
+		viewModelScope.launch {
+			try {
+				downloadManager.clearLegacyDownloads()
+				snackBarManager.notify(Res.string.notice_legacy_downloads_cleared)
+			} catch (error: CancellationException) {
+				throw error
+			} catch (_: Exception) {
+				snackBarManager.notify(Res.string.error_clear_legacy_downloads)
+			} finally {
+				isClearingLegacyDownloads.value = false
+			}
+		}
 	}
 
 	fun clearPlaybackCache() {

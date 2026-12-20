@@ -2,18 +2,19 @@ package chaynik.mizu.domain.repositories
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import chaynik.mizu.data.database.dao.AlbumDao
-import chaynik.mizu.data.database.dao.DownloadDao
+import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.data.database.entities.SyncActionType
 import chaynik.mizu.data.database.mappers.toDomainModel
-import chaynik.mizu.data.database.mappers.toEntity
 import chaynik.mizu.domain.manager.SyncManager
+import chaynik.mizu.domain.manager.ratingAction
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.PlaybackCacheManager
 import chaynik.mizu.domain.models.DomainAlbum
@@ -24,7 +25,7 @@ import kotlin.time.Clock
 
 class AlbumRepository(
 	private val albumDao: AlbumDao,
-	private val downloadDao: DownloadDao,
+	private val downloadManager: DownloadManager,
 	private val syncManager: SyncManager,
 	private val dbRepository: DbRepository,
 	private val connectivityManager: ConnectivityManager,
@@ -35,14 +36,14 @@ class AlbumRepository(
 		reversed: Boolean
 	): ImmutableList<DomainAlbum> {
 		val downloadedSongIds = if (listType == DomainAlbumListType.Downloaded) {
-			downloadDao.getAllDownloadsList()
+			downloadManager.getCurrentDownloads()
 				.filter { it.status == DownloadStatus.DOWNLOADED }
 				.map { it.songId }
 				.toSet()
 		} else null
 
 		val availableOfflineIds = if (!connectivityManager.isOnline.value) {
-			downloadDao.getAllDownloadsList()
+			downloadManager.getCurrentDownloads()
 				.filter { it.status == DownloadStatus.DOWNLOADED }
 				.mapTo(mutableSetOf()) { it.songId } + playbackCacheManager.fullyCachedSongIds.value
 		} else null
@@ -80,6 +81,7 @@ class AlbumRepository(
 			try {
 				emit(UiState.Success(data = refreshLocalData(listType, reversed)))
 			} catch (error: Exception) {
+				if (error is CancellationException) throw error
 				emit(UiState.Error(error = error, data = localData))
 			}
 		} else {
@@ -90,34 +92,15 @@ class AlbumRepository(
 	suspend fun isAlbumStarred(album: DomainAlbum) = albumDao.isAlbumStarred(album.id)
 	suspend fun getAlbumRating(album: DomainAlbum) = albumDao.getAlbumRating(album.id) ?: 0
 
-	suspend fun starAlbum(album: DomainAlbum) {
-		val starredEntity = album.toEntity().copy(
-			starredAt = Clock.System.now()
-		)
-		albumDao.insertAlbum(starredEntity)
-		syncManager.enqueueAction(SyncActionType.STAR, album.id)
+	suspend fun starAlbum(album: DomainAlbum) = syncManager.applyLocalAction(SyncActionType.STAR, album.id) {
+		albumDao.setStarredAt(album.id, Clock.System.now())
 	}
 
-	suspend fun unstarAlbum(album: DomainAlbum) {
-		val unstarredEntity = album.toEntity().copy(
-			starredAt = null
-		)
-		albumDao.insertAlbum(unstarredEntity)
-		syncManager.enqueueAction(SyncActionType.UNSTAR, album.id)
+	suspend fun unstarAlbum(album: DomainAlbum) = syncManager.applyLocalAction(SyncActionType.UNSTAR, album.id) {
+		albumDao.setStarredAt(album.id, null)
 	}
 
-	suspend fun rateAlbum(album: DomainAlbum, rating: Int) {
-		val ratedEntity = album.toEntity().copy(
-			userRating = rating
-		)
-		albumDao.insertAlbum(ratedEntity)
-		when (rating) {
-			0 -> syncManager.enqueueAction(SyncActionType.STAR_0, album.id)
-			1 -> syncManager.enqueueAction(SyncActionType.STAR_1, album.id)
-			2 -> syncManager.enqueueAction(SyncActionType.STAR_2, album.id)
-			3 -> syncManager.enqueueAction(SyncActionType.STAR_3, album.id)
-			4 -> syncManager.enqueueAction(SyncActionType.STAR_4, album.id)
-			5 -> syncManager.enqueueAction(SyncActionType.STAR_5, album.id)
-		}
+	suspend fun rateAlbum(album: DomainAlbum, rating: Int) = syncManager.applyLocalAction(ratingAction(rating), album.id) {
+		albumDao.setRating(album.id, rating)
 	}
 }

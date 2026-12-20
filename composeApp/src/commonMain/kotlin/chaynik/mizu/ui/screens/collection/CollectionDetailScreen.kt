@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.materialkolor.dynamiccolor.ColorSpec
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.info_no_songs
 import mizu.composeapp.generated.resources.title_disc_number
@@ -64,7 +63,6 @@ import chaynik.mizu.ui.screens.collection.components.collectionDetailScreenMoreB
 import chaynik.mizu.ui.screens.collection.viewmodels.CollectionDetailViewModel
 import chaynik.mizu.ui.screens.share.dialogs.ShareDialog
 import chaynik.mizu.ui.theme.MizuTheme
-import chaynik.mizu.util.ui.rememberColorSchemeFromCoverArt
 import chaynik.mizu.util.ui.withoutTop
 import kotlin.time.Duration
 
@@ -87,6 +85,7 @@ fun CollectionDetailScreen(
 	val collectionState by viewModel.collectionState.collectAsState()
 	val collection = collectionState.data
 	val selection by viewModel.selectedSong.collectAsState()
+	var selectedPlaylistIndex by remember(collectionId) { mutableStateOf<Int?>(null) }
 	val selectedAlbum by viewModel.selectedAlbum.collectAsState()
 	val isOnline by viewModel.isOnline.collectAsState()
 	val starred by viewModel.starred.collectAsState()
@@ -123,16 +122,7 @@ fun CollectionDetailScreen(
 			}
 		}
 	}
-	val colorScheme = if (preferenceManager.dynamicTheming) {
-		rememberColorSchemeFromCoverArt(
-			coverArtId = collection?.coverArtId,
-			specVersion = ColorSpec.SpecVersion.SPEC_2025
-		)
-	} else {
-		null
-	}
-
-	MizuTheme(colorScheme) {
+	MizuTheme(MaterialTheme.colorScheme) {
 		Scaffold(
 			topBar = {
 				CollectionDetailScreenTopBar(
@@ -277,7 +267,7 @@ fun CollectionDetailScreen(
 											onShare = { shareId = song.id },
 											collection = collection,
 											song = song,
-											onRemoveFromPlaylist = { viewModel.removeFromPlaylist() },
+											onRemoveFromPlaylist = null,
 											starred = selectedSongIsStarred,
 											downloadStatus = download?.status,
 											onDownload = { viewModel.downloadSong(song) },
@@ -309,7 +299,8 @@ fun CollectionDetailScreen(
 										}
 									},
 									onLongClick = {
-										viewModel.selectSong(song)
+										selectedPlaylistIndex = index
+									viewModel.selectSong(song)
 									},
 									onPlayNext = {
 										player.playNextSingle(song)
@@ -322,14 +313,16 @@ fun CollectionDetailScreen(
 									isOffline = !isOnline
 								)
 								CollectionDetailScreenSongRowDropdown(
-									expanded = selection == song,
+									expanded = selection == song && selectedPlaylistIndex == index,
 									onDismissRequest = { viewModel.clearSelection() },
 									onRemoveStar = { viewModel.unstarSelectedSong() },
 									onAddStar = { viewModel.starSelectedSong() },
 									onShare = { shareId = song.id },
 									collection = collection,
 									song = song,
-									onRemoveFromPlaylist = { viewModel.removeFromPlaylist() },
+									onRemoveFromPlaylist = if (isOnline && (collection as? DomainPlaylist)?.readOnly != true) {
+									{ viewModel.removeFromPlaylist(index, song.id) }
+								} else null,
 									starred = selectedSongIsStarred,
 									downloadStatus = download?.status,
 									onDownload = { viewModel.downloadSong(song) },

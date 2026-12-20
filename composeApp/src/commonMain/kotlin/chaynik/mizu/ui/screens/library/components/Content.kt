@@ -57,6 +57,7 @@ import chaynik.mizu.shared.MediaPlayerViewModel
 import chaynik.mizu.ui.screens.radio.components.RadioListScreenCard
 import mizu.composeapp.generated.resources.title_radios
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.models.settings.HomeSection
 import chaynik.mizu.ui.components.layouts.horizontalSection
 import chaynik.mizu.ui.components.layouts.header
@@ -134,8 +135,9 @@ fun LibraryScreenContent(
 		.collectAsState(emptyList())
 	val radios = remember(radioEntities) { radioEntities.map { it.toDomainModel() } }
 	val hiddenSections = preferences.homeHiddenSections.split(',').toSet()
+	val supportsRadio = koinInject<SessionManager>().serverType.supportsRadio
 	val homeSections = HomeSection.decode(preferences.homeSectionOrder)
-		.filter { it.name !in hiddenSections }
+		.filter { it.name !in hiddenSections && (supportsRadio || it != HomeSection.Stations) }
 	val platformContext = LocalPlatformContext.current
 	val adaptive = platformContext.sizeClass.widthSizeClass > WindowWidthSizeClass.Compact
 	val gridItemSize = preferences.artGridItemSize

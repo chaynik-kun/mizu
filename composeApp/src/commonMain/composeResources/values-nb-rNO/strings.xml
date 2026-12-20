@@ -508,4 +508,20 @@
 	<string name="title_delete_download">Slette nedlastingen?</string>
 	<string name="title_delete_downloaded_album">Slette det nedlastede albumet?</string>
 	<string name="info_delete_download_description">De nedlastede filene for «%1$s» fjernes fra denne enheten.</string>
+	<string name="notice_cast_queue_locked">Køen kan ikke endres under casting. Bytt til denne enheten først.</string>
+	<string name="notice_playlist_delete_denied">Serveren tillater ikke å slette denne spillelisten.</string>
+	<string name="notice_playback_command_failed">Kunne ikke oppdatere avspillingen. Køen ble beholdt.</string>
+	<string name="title_discord_application_id">Discord-applikasjons-ID</string>
+	<string name="info_discord_application_id">Skriv inn den offentlige applikasjons-ID-en fra utviklerportalen til Discord.</string>
+	<string name="info_login_tagline">Musikk fra serveren din</string>
+	<string name="action_login_show_password">Vis passord</string>
+	<string name="action_login_hide_password">Skjul passord</string>
+	<string name="action_clear_legacy_downloads">Slett nedlastinger som ikke er knyttet til en konto</string>
+	<string name="error_clear_legacy_downloads">Kunne ikke slette nedlastinger som ikke er knyttet til en konto.</string>
+	<string name="info_clear_legacy_downloads">Slett nedlastinger fra eldre versjoner av Mizu som ikke kunne knyttes til en konto. Nedlastinger som er knyttet til en konto, blir beholdt.</string>
+	<string name="notice_legacy_downloads_cleared">Nedlastinger som ikke er knyttet til en konto, er slettet.</string>
+	<string name="title_discord_presence">Lytteaktivitet på Discord</string>
+	<string name="subtitle_discord_presence">Vis sporet og artisten på Discord-profilen din når Discord-appen er installert og du er logget inn i den.</string>
+	<string name="info_discord_presence_error">Kunne ikke oppdatere aktiviteten din på Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence er ikke tilgjengelig i denne byggversjonen.</string>
 </resources>

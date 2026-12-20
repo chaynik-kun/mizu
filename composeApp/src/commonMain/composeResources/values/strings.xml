@@ -383,6 +383,10 @@
 	<string name="action_clear_playback_cache">Clear track cache</string>
 	<string name="action_clear_pending_actions">Clear pending sync actions</string>
 	<string name="action_clear_downloads">Clear downloads</string>
+	<string name="action_clear_legacy_downloads">Delete unassigned downloads</string>
+	<string name="info_clear_legacy_downloads">Delete downloads from older versions of Mizu that could not be linked to an account. Downloads linked to any account will be kept.</string>
+	<string name="notice_legacy_downloads_cleared">Unassigned downloads cleared.</string>
+	<string name="error_clear_legacy_downloads">Could not clear unassigned downloads.</string>
 	<string name="action_rebuild_database">Rebuild database</string>
 	<string name="action_trigger_sync">Trigger manual sync</string>
 	<string name="action_test_exception_handler">Test exception handler</string>
@@ -517,4 +521,17 @@
 	<string name="title_delete_download">Delete download?</string>
 	<string name="title_delete_downloaded_album">Delete downloaded album?</string>
 	<string name="info_delete_download_description">The downloaded files for \"%1$s\" will be removed from this device.</string>
+	<string name="title_discord_presence">Discord Rich Presence</string>
+	<string name="subtitle_discord_presence">Show the track and artist on your Discord profile if the Discord app is installed and you are signed in to it.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence is unavailable in this build.</string>
+	<string name="info_discord_presence_error">Discord could not update your activity.</string>
+	<string name="notice_cast_queue_locked">Queue changes are unavailable while casting. Switch to This device first.</string>
+	<string name="notice_playlist_delete_denied">The server does not allow deleting this playlist.</string>
+	<string name="notice_playback_command_failed">Could not update playback. Your queue was kept.</string>
+	<string name="title_discord_application_id">Discord Application ID</string>
+	<string name="info_discord_application_id">Enter the public Application ID from the Discord Developer Portal.</string>
+	<string name="info_login_tagline">Music from your server</string>
+
+	<string name="action_login_show_password">Show password</string>
+	<string name="action_login_hide_password">Hide password</string>
 </resources>

@@ -22,6 +22,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import chaynik.mizu.data.database.dao.LyricDao
 import chaynik.mizu.data.database.entities.LyricEntity
 import chaynik.mizu.domain.manager.SessionManager
+import chaynik.mizu.domain.server.MusicServerApi
+import kotlinx.coroutines.CancellationException
 import chaynik.mizu.domain.models.DomainSong
 import chaynik.mizu.domain.models.lyrics.LyricsConfig
 import chaynik.mizu.domain.models.lyrics.LyricsLine
@@ -61,12 +63,16 @@ class LyricsRepository(
 			return config.takeIf { it.version == LyricsConfig.VERSION }
 				?: LyricsConfig.Default
 		} catch (ex: Exception) {
+			if (ex is CancellationException) throw ex
 			Logger.w("LyricsRepository", "failed to load config", ex)
 			return LyricsConfig.Default
 		}
 	}
 
-	suspend fun fetchLyrics(song: DomainSong): LyricsResult? {
+	suspend fun fetchLyrics(song: DomainSong): LyricsResult? =
+		sessionManager.withSession { api -> fetchLyrics(song, api) }
+
+	internal suspend fun fetchLyrics(song: DomainSong, api: MusicServerApi): LyricsResult? {
 		try {
 			val cached = lyricDao.getLyrics(song.id)
 			if (cached != null) {
@@ -78,6 +84,7 @@ class LyricsRepository(
 				)
 			}
 		} catch (ex: Exception) {
+			if (ex is CancellationException) throw ex
 			Logger.w("LyricsRepository", "failed getting cached lyrics", ex)
 		}
 
@@ -100,7 +107,7 @@ class LyricsRepository(
 					}
 
 					LyricsProvider.Id.SUBSONIC -> {
-						val subsonicLyrics = sessionManager.api.getLyrics(song.id).firstOrNull()
+						val subsonicLyrics = api.getLyrics(song.id).firstOrNull()
 
 						val lines = subsonicLyrics?.lines?.flatMap { line ->
 							if (!subsonicLyrics.synced && line.value.contains("\n")) {
@@ -142,6 +149,7 @@ class LyricsRepository(
 							lyricDao.insertLyrics(entity)
 						}
 					} catch (e: Exception) {
+						if (e is CancellationException) throw e
 						Logger.e("LyricRepository", "Failed to cache lyrics for ${song.title}", e)
 					}
 					return LyricsResult(
@@ -151,6 +159,7 @@ class LyricsRepository(
 					)
 				}
 			} catch (e: Exception) {
+				if (e is CancellationException) throw e
 				Logger.e("LyricRepository", "Provider ${provider.id.name} failed!", e)
 				continue
 			}
@@ -181,6 +190,7 @@ class LyricsRepository(
 
 			match?.toString()
 		} catch (ex: Exception) {
+			if (ex is CancellationException) throw ex
 			Logger.w(
 				"LyricsRepository",
 				"failed fetching from lrclib",
@@ -219,6 +229,7 @@ class LyricsRepository(
 							throw Exception("unsuccessful status code ${response.status.value}")
 						}
 					} catch (ex: Exception) {
+						if (ex is CancellationException) throw ex
 						Logger.w("LyricsRepository", "failed fetching from provider $baseUrl", ex)
 					}
 				}

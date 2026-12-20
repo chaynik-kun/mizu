@@ -518,4 +518,20 @@
 	<string name="title_delete_download">Supprimer le téléchargement ?</string>
 	<string name="title_delete_downloaded_album">Supprimer l'album téléchargé ?</string>
 	<string name="info_delete_download_description">Les fichiers téléchargés de « %1$s » seront supprimés de cet appareil.</string>
+	<string name="notice_cast_queue_locked">La file d’attente ne peut pas être modifiée pendant la diffusion. Sélectionnez d’abord « Cet appareil ».</string>
+	<string name="notice_playlist_delete_denied">Le serveur ne permet pas de supprimer cette liste de lecture.</string>
+	<string name="notice_playback_command_failed">Impossible de mettre à jour la lecture. Votre file d’attente a été conservée.</string>
+	<string name="title_discord_application_id">Identifiant d’application Discord</string>
+	<string name="info_discord_application_id">Saisissez l’identifiant public de l’application depuis le portail développeur Discord.</string>
+	<string name="info_login_tagline">La musique de votre serveur</string>
+	<string name="action_login_show_password">Afficher le mot de passe</string>
+	<string name="action_login_hide_password">Masquer le mot de passe</string>
+	<string name="action_clear_legacy_downloads">Supprimer les téléchargements non associés</string>
+	<string name="error_clear_legacy_downloads">Impossible de supprimer les téléchargements non associés.</string>
+	<string name="info_clear_legacy_downloads">Supprime les téléchargements des anciennes versions de Mizu qui n’ont pas pu être associés à un compte. Les téléchargements associés à un compte seront conservés.</string>
+	<string name="notice_legacy_downloads_cleared">Les téléchargements non associés ont été supprimés.</string>
+	<string name="title_discord_presence">Activité d’écoute sur Discord</string>
+	<string name="subtitle_discord_presence">Affiche le morceau et l’artiste sur votre profil Discord si l’application Discord est installée et que vous y êtes connecté.</string>
+	<string name="info_discord_presence_error">Impossible de mettre à jour votre activité sur Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence n’est pas disponible dans cette version.</string>
 </resources>

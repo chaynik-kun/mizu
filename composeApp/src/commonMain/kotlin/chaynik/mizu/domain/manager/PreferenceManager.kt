@@ -1,5 +1,8 @@
 package chaynik.mizu.domain.manager
 
+import chaynik.mizu.util.core.synchronized
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import chaynik.mizu.domain.manager.base.BasePreferenceManager
@@ -64,6 +67,12 @@ class PreferenceManager(
 	var lyricsBlur by preference(false)
 	var lyricsBrightInactive by preference(false)
 	var lyricsFullScreen by preference(false)
+	private val discordPresencePreference = observablePreference("discordPresenceEnabled", false)
+	var discordPresenceEnabled by discordPresencePreference
+	val discordPresenceEnabledFlow = discordPresencePreference.flow
+	private val discordApplicationIdPreference = observablePreference("discordApplicationId", "")
+	var discordApplicationId by discordApplicationIdPreference
+	val discordApplicationIdFlow = discordApplicationIdPreference.flow
 	var enableScrobbling by preference(true)
 	var scrobblePercentage by preference(.5f)
 	var minDurationToScrobble by preference(30f)
@@ -107,9 +116,43 @@ class PreferenceManager(
 	private val showNowPlayingQueuePreference = observablePreference("showNowPlayingQueue", true)
 	var showNowPlayingQueue by showNowPlayingQueuePreference
 	val showNowPlayingQueueFlow = showNowPlayingQueuePreference.flow
-	private val customHeadersPreference = observablePreference("customHeaders", "")
-	var customHeaders by customHeadersPreference
-	val customHeadersFlow = customHeadersPreference.flow
+	private val headerLock = Any()
+	private var headerAccount: String? = null
+	private val headerText = MutableStateFlow("")
+	private var loginHeadersDraft: Pair<String, String>? = null
+	private val customHeaders: String get() = headerText.value
+
+	internal fun updateCustomHeaders(account: String, value: String) = synchronized(headerLock) {
+		settings.putString("serverHeaders.$account", value)
+		if (headerAccount == account) headerText.value = value
+	}
+
+	internal fun updateLoginHeaders(account: String, value: String) = synchronized(headerLock) {
+		loginHeadersDraft = account to value
+	}
+	val customHeadersFlow = headerText.asStateFlow()
+
+	internal fun selectHeaderAccount(account: String?, initialHeaders: String? = null) = synchronized(headerLock) {
+		if (account != null) {
+			val key = "serverHeaders.$account"
+			if (initialHeaders != null) settings.putString(key, initialHeaders)
+			else if (!settings.hasKey(key)) settings.putString(key, settings.getString("customHeaders", ""))
+		}
+		settings.remove("customHeaders")
+		loginHeadersDraft = null
+		headerAccount = account
+		headerText.value = account?.let { settings.getString("serverHeaders.$it", "") }.orEmpty()
+	}
+
+	internal fun headersForLogin(account: String): String = synchronized(headerLock) {
+		loginHeadersDraft?.takeIf { it.first == account }?.second ?: rawHeadersForAccount(account)
+	}
+
+	internal fun rawHeadersForAccount(account: String): String = synchronized(headerLock) {
+		settings.getString("serverHeaders.$account", "")
+	}
+
+	internal fun headersForAccount(account: String): Map<String, String> = parseCustomHeaders(rawHeadersForAccount(account))
 	var allowInsecureHttp by preference(false)
 	private val automaticPlaybackCachePreference = observablePreference("automaticPlaybackCache", true)
 	var automaticPlaybackCache by automaticPlaybackCachePreference
@@ -177,19 +220,20 @@ class PreferenceManager(
 	val offlineModeFlow = offlineModePreference.flow
 }
 
-fun parseCustomHeaders(rawHeaders: String): Map<String, String> = buildMap {
-		val forbiddenHeaders = setOf("host", "content-length", "connection", "transfer-encoding")
-		for (line in rawHeaders.split('\n')) {
-			val parts = line.split(":", limit = 2)
-			if (parts.size < 2) continue
+private val headerNamePattern = Regex("[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+private val forbiddenHeaders = setOf("host", "content-length", "connection", "transfer-encoding")
 
-			val rawKey = parts[0]
-			val rawValue = parts[1]
-
-			val key = rawKey.trim()
-			val value = rawValue.trim()
-			if (key.isNotEmpty() && value.isNotEmpty() && key.lowercase() !in forbiddenHeaders &&
-				'\r' !in key && '\n' !in key && '\r' !in value && '\n' !in value
-			) put(key, value)
-		}
-}
+fun parseCustomHeaders(rawHeaders: String): Map<String, String> = rawHeaders.splitToSequence('\n')
+	.mapNotNull { rawLine ->
+		val line = rawLine.removeSuffix("\r")
+		if ('\r' in line) return@mapNotNull null
+		val separator = line.indexOf(':')
+		if (separator < 0) return@mapNotNull null
+		val name = line.substring(0, separator).trim()
+		val value = line.substring(separator + 1).trim()
+		if (!headerNamePattern.matches(name) || name.lowercase() in forbiddenHeaders ||
+			value.isEmpty() || value.any { it != '	' && it !in ' '..'~' }
+		) null else name to value
+	}
+	.associateBy { (name, _) -> name.lowercase() }
+	.values.toMap()

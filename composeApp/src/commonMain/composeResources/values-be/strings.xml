@@ -520,4 +520,20 @@
 	<string name="title_delete_download">Выдаліць загрузку?</string>
 	<string name="title_delete_downloaded_album">Выдаліць загружаны альбом?</string>
 	<string name="info_delete_download_description">Загружаныя файлы «%1$s» будуць выдалены з гэтай прылады.</string>
+	<string name="notice_cast_queue_locked">Падчас трансляцыі нельга змяняць чаргу. Спачатку выберыце «Гэта прылада».</string>
+	<string name="notice_playlist_delete_denied">Сервер не дазваляе выдаліць гэты плэйліст.</string>
+	<string name="notice_playback_command_failed">Не ўдалося абнавіць прайграванне. Чарга захавана.</string>
+	<string name="title_discord_application_id">Ідэнтыфікатар праграмы Discord</string>
+	<string name="info_discord_application_id">Увядзіце публічны ідэнтыфікатар праграмы з партала распрацоўшчыкаў Discord.</string>
+	<string name="info_login_tagline">Музыка з твайго сервера</string>
+	<string name="action_login_show_password">Паказаць пароль</string>
+	<string name="action_login_hide_password">Схаваць пароль</string>
+	<string name="action_clear_legacy_downloads">Выдаліць загрузкі, не прывязаныя да акаўнта</string>
+	<string name="error_clear_legacy_downloads">Не ўдалося выдаліць загрузкі, не прывязаныя да акаўнта.</string>
+	<string name="info_clear_legacy_downloads">Выдаліць загрузкі са старых версій Mizu, якія не ўдалося прывязаць да акаўнта. Загрузкі, прывязаныя да любога акаўнта, застануцца.</string>
+	<string name="notice_legacy_downloads_cleared">Загрузкі, не прывязаныя да акаўнта, выдалены.</string>
+	<string name="title_discord_presence">Статус праслухоўвання ў Discord</string>
+	<string name="subtitle_discord_presence">Паказваць трэк і выканаўцу ў профілі Discord, калі праграма Discord усталявана і ў ёй выкананы ўваход.</string>
+	<string name="info_discord_presence_error">Не ўдалося абнавіць статус у Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence недаступны ў гэтай зборцы.</string>
 </resources>

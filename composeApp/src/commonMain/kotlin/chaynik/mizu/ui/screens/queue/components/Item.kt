@@ -64,7 +64,8 @@ fun QueueScreenItem(
 	onClick: () -> Unit,
 	onRemove: () -> Unit,
 	isOffline: Boolean = false,
-	isDownloaded: Boolean = false
+	isDownloaded: Boolean = false,
+	isEditable: Boolean = true
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val isExplicit = song.explicitStatus == DomainExplicitStatus.Explicit
@@ -99,6 +100,7 @@ fun QueueScreenItem(
 
 	SwipeToDismissBox(
 		state = dismissState,
+		gesturesEnabled = isEditable,
 		onDismiss = {
 			onRemove()
 			scope.launch {
@@ -133,7 +135,7 @@ fun QueueScreenItem(
 			) {
 				SegmentedListItem(
 					onClick = onClick,
-					enabled = !isExplicit,
+					enabled = isEditable && !isExplicit,
 					colors = ListItemDefaults.colors(
 						containerColor = color,
 						selectedContainerColor = color,
@@ -175,7 +177,7 @@ fun QueueScreenItem(
 							if (isSelected) {
 								Waveform(isPlaying = isPlaying)
 							}
-							IconButton(
+							if (isEditable) IconButton(
 								modifier = Modifier.dragHandle(
 									state = draggableState,
 									index = index

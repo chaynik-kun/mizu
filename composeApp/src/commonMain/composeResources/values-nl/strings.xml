@@ -506,4 +506,20 @@
 	<string name="title_delete_download">Download verwijderen?</string>
 	<string name="title_delete_downloaded_album">Gedownload album verwijderen?</string>
 	<string name="info_delete_download_description">De gedownloade bestanden van \"%1$s\" worden van dit apparaat verwijderd.</string>
+	<string name="notice_cast_queue_locked">De wachtrij kan niet worden gewijzigd tijdens het casten. Schakel eerst over naar dit apparaat.</string>
+	<string name="notice_playlist_delete_denied">De server staat het verwijderen van deze afspeellijst niet toe.</string>
+	<string name="notice_playback_command_failed">Het afspelen kon niet worden bijgewerkt. Je wachtrij is behouden.</string>
+	<string name="title_discord_application_id">Discord-applicatie-ID</string>
+	<string name="info_discord_application_id">Voer de openbare applicatie-ID uit het Discord-ontwikkelaarsportaal in.</string>
+	<string name="info_login_tagline">Muziek van je server</string>
+	<string name="action_login_show_password">Wachtwoord tonen</string>
+	<string name="action_login_hide_password">Wachtwoord verbergen</string>
+	<string name="action_clear_legacy_downloads">Niet-gekoppelde downloads verwijderen</string>
+	<string name="error_clear_legacy_downloads">Niet-gekoppelde downloads konden niet worden verwijderd.</string>
+	<string name="info_clear_legacy_downloads">Verwijder downloads uit oudere versies van Mizu die niet aan een account konden worden gekoppeld. Downloads die aan een account zijn gekoppeld, blijven behouden.</string>
+	<string name="notice_legacy_downloads_cleared">Niet-gekoppelde downloads zijn verwijderd.</string>
+	<string name="title_discord_presence">Luisteractiviteit op Discord</string>
+	<string name="subtitle_discord_presence">Toon het nummer en de artiest op je Discord-profiel als de Discord-app is geïnstalleerd en je daarin bent aangemeld.</string>
+	<string name="info_discord_presence_error">Je activiteit op Discord kon niet worden bijgewerkt.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence is niet beschikbaar in deze build.</string>
 </resources>

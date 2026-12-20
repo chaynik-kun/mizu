@@ -1,16 +1,21 @@
 package chaynik.mizu.di
 
 import androidx.room3.Room
+import androidx.room3.migration.Migration
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import org.koin.android.ext.koin.androidApplication
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import chaynik.mizu.data.database.CacheDatabase
 import chaynik.mizu.data.database.DownloadDatabase
+import chaynik.mizu.data.database.scopeLegacyDownloads
 import chaynik.mizu.domain.manager.AppIconManager
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.LogManager
 import chaynik.mizu.domain.manager.AndroidCredentialStore
+import chaynik.mizu.domain.manager.AndroidDiscordPresenceManager
+import chaynik.mizu.domain.manager.DiscordPresenceManager
 import chaynik.mizu.domain.manager.CredentialStore
 import chaynik.mizu.domain.manager.PermissionManager
 import chaynik.mizu.domain.manager.AndroidPlaybackCacheManager
@@ -25,6 +30,7 @@ import chaynik.mizu.util.core.PlatformType
 actual val platformModule = module {
 	single { PlatformType.Android }
 	single<CredentialStore> { AndroidCredentialStore(androidApplication()) }
+	single<DiscordPresenceManager> { AndroidDiscordPresenceManager(androidApplication(), getOrNull()) }
 	single { AndroidPlaybackCacheManager(androidApplication()) }
 	single<PlaybackCacheManager> { get<AndroidPlaybackCacheManager>() }
 	single<CacheDatabase> {
@@ -34,6 +40,7 @@ actual val platformModule = module {
 		Room
 			.databaseBuilder<CacheDatabase>(get(), dbPath)
 			.setDriver(BundledSQLiteDriver())
+			.addMigrations(Migration(16, 17) { it.execSQL("DROP TABLE IF EXISTS `DownloadEntity`") })
 			.fallbackToDestructiveMigration(true)
 			.build()
 	}
@@ -45,7 +52,7 @@ actual val platformModule = module {
 		Room
 			.databaseBuilder<DownloadDatabase>(get(), dbPath)
 			.setDriver(BundledSQLiteDriver())
-			.fallbackToDestructiveMigration(true)
+			.addMigrations(scopeLegacyDownloads(1), scopeLegacyDownloads(3))
 			.build()
 	}
 
@@ -68,6 +75,7 @@ actual val platformModule = module {
 			platformContext = get(),
 			preferenceManager = get(),
 			snackBarManager = get(),
+			playbackCacheManager = get(),
 			externalPlaybackManager = get()
 		)
 	}

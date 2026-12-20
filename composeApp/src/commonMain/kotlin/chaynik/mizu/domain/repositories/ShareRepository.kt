@@ -6,5 +6,5 @@ import chaynik.mizu.domain.manager.SessionManager
 class ShareRepository(
 	private val sessionManager: SessionManager
 ) {
-	suspend fun getShares() = sessionManager.api.getShares().map { it.toDomainModel() }
+	suspend fun getShares() = sessionManager.withSession { api -> api.getShares().map { it.toDomainModel() } }
 }

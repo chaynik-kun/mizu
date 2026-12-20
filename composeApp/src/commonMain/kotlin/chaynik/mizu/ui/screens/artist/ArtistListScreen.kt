@@ -45,7 +45,7 @@ import chaynik.mizu.ui.components.layouts.RootTopBar
 import chaynik.mizu.ui.components.sheets.ArtistSheet
 import chaynik.mizu.ui.components.snackbars.ErrorSnackBar
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.navigation.Screen
 import chaynik.mizu.ui.screens.artist.components.ArtistListScreenContent
 import chaynik.mizu.ui.screens.artist.viewmodels.ArtistListViewModel
@@ -65,7 +65,7 @@ fun ArtistListScreen(
 		viewModelStoreOwner = if (nested) {
 			LocalViewModelStoreOwner.current!!
 		} else {
-			koinInject<PersistentViewModelStoreOwner>()
+			LocalPersistentViewModelStoreOwner.current
 		}
 	)
 	val artistsState by viewModel.artistsState.collectAsState()

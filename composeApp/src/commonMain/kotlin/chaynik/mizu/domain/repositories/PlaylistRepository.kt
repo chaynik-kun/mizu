@@ -7,7 +7,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import chaynik.mizu.data.database.dao.DownloadDao
+import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.data.database.dao.PlaylistDao
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.data.database.mappers.toDomainModel
@@ -20,7 +20,7 @@ import chaynik.mizu.domain.manager.PlaybackCacheManager
 class PlaylistRepository(
 	private val playlistDao: PlaylistDao,
 	private val dbRepository: DbRepository,
-	private val downloadDao: DownloadDao,
+	private val downloadManager: DownloadManager,
 	private val connectivityManager: ConnectivityManager,
 	private val playbackCacheManager: PlaybackCacheManager
 ) {
@@ -35,7 +35,7 @@ class PlaylistRepository(
 			DomainPlaylistListType.Random -> playlistDao.getAllPlaylistsRandom()
 			DomainPlaylistListType.Downloaded -> {
 				playlistDao.getAllPlaylistsByDateAdded().filter { (_, songs) ->
-					downloadDao.getAllDownloadsList()
+					downloadManager.getCurrentDownloads()
 						.filter { it.status == DownloadStatus.DOWNLOADED }
 						.map { it.songId }
 						.containsAll(songs.map { it.song.songId })
@@ -44,7 +44,7 @@ class PlaylistRepository(
 		}.map { it.toDomainModel() }
 			.let { playlists ->
 				if (connectivityManager.isOnline.value) playlists else {
-					val availableIds = downloadDao.getAllDownloadsList()
+					val availableIds = downloadManager.getCurrentDownloads()
 						.filter { it.status == DownloadStatus.DOWNLOADED }
 						.mapTo(mutableSetOf()) { it.songId } + playbackCacheManager.fullyCachedSongIds.value
 					playlists.mapNotNull { playlist ->
@@ -64,9 +64,7 @@ class PlaylistRepository(
 		listType: DomainPlaylistListType,
 		reversed: Boolean
 	): ImmutableList<DomainPlaylist> {
-		dbRepository.syncPlaylists().getOrThrow().forEach { playlist ->
-			dbRepository.syncPlaylistSongs(playlist.playlistId).getOrThrow()
-		}
+		dbRepository.syncPlaylists().getOrThrow()
 		return getLocalData(listType, reversed)
 	}
 

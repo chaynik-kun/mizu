@@ -1,6 +1,5 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import com.android.build.api.variant.impl.VariantOutputImpl
 
 plugins {
 	alias(libs.plugins.android.application)
@@ -8,21 +7,68 @@ plugins {
 	alias(libs.plugins.composeCompiler)
 }
 
+abstract class CopyDiscordNotices : DefaultTask() {
+	@get:InputFile
+	@get:PathSensitive(PathSensitivity.NONE)
+	abstract val inputFile: RegularFileProperty
+
+	@get:OutputDirectory
+	abstract val outputDirectory: DirectoryProperty
+
+	@TaskAction
+	fun copyNotices() {
+		inputFile.get().asFile.copyTo(outputDirectory.file("discord-social-sdk-notices.txt").get().asFile, overwrite = true)
+	}
+}
+
+val discordSdkDir = providers.gradleProperty("mizuDiscordSdkDir").orNull?.let(rootProject::file)
+val discordAar = discordSdkDir?.resolve("lib/release/discord_partner_sdk.aar")
+val discordNotices = discordSdkDir?.resolve("License-Notices.txt")
+val discordAppId = providers.gradleProperty("mizuDiscordApplicationId").getOrElse("1584215119028686922")
+require(discordAppId.isEmpty() || discordAppId.toULongOrNull()?.let { it != 0uL && it.toString() == discordAppId } == true) {
+	"mizuDiscordApplicationId must be a nonzero Discord Application ID."
+}
+val discordNoticeTask = discordSdkDir?.let { sdk ->
+	require(discordAar?.isFile == true && discordNotices?.isFile == true) {
+		"Expected lib/release/discord_partner_sdk.aar and License-Notices.txt in $sdk."
+	}
+	tasks.register<CopyDiscordNotices>("copyDiscordSdkNotices") {
+		inputFile.set(discordNotices)
+		outputDirectory.set(layout.buildDirectory.dir("generated/discordSdk/assets"))
+	}
+}
+
 extensions.configure<ApplicationExtension> {
 	namespace = "chaynik.mizu.androidApp"
-	compileSdk = libs.versions.android.compileSdk.get().toInt()
+	compileSdk {
+		version = release(libs.versions.android.compileSdk.get().toInt()) {
+			minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+		}
+	}
 
 	buildFeatures {
 		resValues = true
 		buildConfig = true
+		prefab = discordAar != null
+	}
+	if (discordAar != null) {
+		ndkVersion = "27.3.13750724"
+		externalNativeBuild.cmake {
+			path = file("src/discord/cpp/CMakeLists.txt")
+			version = "3.22.1"
+		}
 	}
 
 	defaultConfig {
 		applicationId = "chaynik.mizu"
 		minSdk = libs.versions.android.minSdk.get().toInt()
 		targetSdk = libs.versions.android.targetSdk.get().toInt()
-		versionCode = 79
-		versionName = "1.4"
+		versionCode = 80
+		versionName = "2.0"
+		if (discordAar != null) {
+			buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordAppId\"")
+			externalNativeBuild.cmake.arguments.addAll(listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"))
+		}
 
 		ndk {
 			abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
@@ -90,10 +136,14 @@ extensions.configure<ApplicationExtension> {
 
 extensions.configure<ApplicationAndroidComponentsExtension> {
 	onVariants { variant ->
+		val source = if (discordAar != null) "discord" else "noDiscord"
+		variant.sources.kotlin?.addStaticSourceDirectory("src/$source/kotlin")
+		if (discordNoticeTask != null) {
+			variant.sources.manifests.addStaticManifestFile("src/discord/AndroidManifest.xml")
+			variant.sources.assets?.addGeneratedSourceDirectory(discordNoticeTask, CopyDiscordNotices::outputDirectory)
+		}
 		variant.outputs.forEach { output ->
-			if (output is VariantOutputImpl) {
-				output.outputFileName = "Mizu.apk"
-			}
+			output.outputFileName.set("Mizu.apk")
 		}
 	}
 	onVariants(selector().withBuildType("release")) {
@@ -108,6 +158,10 @@ extensions.configure<ApplicationAndroidComponentsExtension> {
 
 dependencies {
 	implementation(projects.composeApp)
+	if (discordAar != null) {
+		implementation(files(discordAar))
+		implementation("androidx.browser:browser:1.8.0")
+	}
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.core.splashscreen)
 	implementation(libs.cmp.material3)

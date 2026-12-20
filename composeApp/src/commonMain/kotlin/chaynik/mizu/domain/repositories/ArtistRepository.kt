@@ -2,6 +2,7 @@ package chaynik.mizu.domain.repositories
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -10,7 +11,6 @@ import kotlinx.coroutines.flow.flowOn
 import chaynik.mizu.data.database.dao.ArtistDao
 import chaynik.mizu.data.database.entities.SyncActionType
 import chaynik.mizu.data.database.mappers.toDomainModel
-import chaynik.mizu.data.database.mappers.toEntity
 import chaynik.mizu.domain.manager.SyncManager
 import chaynik.mizu.domain.models.DomainArtist
 import chaynik.mizu.domain.models.DomainArtistListType
@@ -49,6 +49,7 @@ class ArtistRepository(
 			try {
 				emit(UiState.Success(data = refreshLocalData(listType)))
 			} catch (error: Exception) {
+				if (error is CancellationException) throw error
 				emit(UiState.Error(error = error, data = localData))
 			}
 		} else {
@@ -58,19 +59,11 @@ class ArtistRepository(
 
 	suspend fun isArtistStarred(artist: DomainArtist) = artistDao.isArtistStarred(artist.id)
 
-	suspend fun starArtist(artist: DomainArtist) {
-		val starredEntity = artist.toEntity().copy(
-			starredAt = Clock.System.now()
-		)
-		artistDao.insertArtist(starredEntity)
-		syncManager.enqueueAction(SyncActionType.STAR, artist.id)
+	suspend fun starArtist(artist: DomainArtist) = syncManager.applyLocalAction(SyncActionType.STAR, artist.id) {
+		artistDao.setStarredAt(artist.id, Clock.System.now())
 	}
 
-	suspend fun unstarArtist(artist: DomainArtist) {
-		val unstarredEntity = artist.toEntity().copy(
-			starredAt = null
-		)
-		artistDao.insertArtist(unstarredEntity)
-		syncManager.enqueueAction(SyncActionType.UNSTAR, artist.id)
+	suspend fun unstarArtist(artist: DomainArtist) = syncManager.applyLocalAction(SyncActionType.UNSTAR, artist.id) {
+		artistDao.setStarredAt(artist.id, null)
 	}
 }

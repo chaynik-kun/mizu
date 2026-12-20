@@ -10,7 +10,7 @@ import chaynik.mizu.data.database.mappers.toEntity
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.PlaybackCacheManager
-import chaynik.mizu.data.database.dao.DownloadDao
+import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.util.core.Logger
 
@@ -21,7 +21,7 @@ class SearchRepository(
 	private val playlistDao: PlaylistDao,
 	private val sessionManager: SessionManager,
 	connectivityManager: ConnectivityManager,
-	private val downloadDao: DownloadDao,
+	private val downloadManager: DownloadManager,
 	private val playbackCacheManager: PlaybackCacheManager
 ) {
 	val isOnline = connectivityManager.isOnline
@@ -29,21 +29,23 @@ class SearchRepository(
 	suspend fun search(query: String): List<Any> {
 		return if (isOnline.value) {
 			try {
-				val data = sessionManager.api.searchID3(query)
+				sessionManager.withSession { api ->
+					val data = api.searchID3(query)
 
-				albumDao.insertAlbumsIgnoringConflicts(data.albums.map { it.toEntity() })
-				artistDao.insertArtistsIgnoringConflicts(data.artists.map { it.toEntity() })
-				songDao.insertSongsIgnoringConflicts(data.songs.map { it.toEntity() })
+					albumDao.insertAlbumsIgnoringConflicts(data.albums.map { it.toEntity() })
+					artistDao.insertArtistsIgnoringConflicts(data.artists.map { it.toEntity() })
+					songDao.insertSongsIgnoringConflicts(data.songs.map { it.toEntity() })
 
-				val albums = albumDao.getAlbumsByIds(data.albums.map { it.id })
-				val artists = artistDao.getArtistsByIds(data.artists.map { it.id })
-				val songs = songDao.getSongsByIds(data.songs.map { it.id })
-				val localPlaylists = playlistDao.searchPlaylistsList(query)
+					val albums = albumDao.getAlbumsByIds(data.albums.map { it.id })
+					val artists = artistDao.getArtistsByIds(data.artists.map { it.id })
+					val songs = songDao.getSongsByIds(data.songs.map { it.id })
+					val localPlaylists = playlistDao.searchPlaylistsList(query)
 
-				(albums.map { it.toDomainModel() }
-					+ artists.map { it.toDomainModel() }
-					+ songs.map { it.toDomainModel() }
-					+ localPlaylists.map { it.toDomainModel() })
+					(albums.map { it.toDomainModel() }
+						+ artists.map { it.toDomainModel() }
+						+ songs.map { it.toDomainModel() }
+						+ localPlaylists.map { it.toDomainModel() })
+				}
 			} catch (e: Exception) {
 				if (e is CancellationException) throw e
 				Logger.e(
@@ -61,7 +63,7 @@ class SearchRepository(
 
 	private suspend fun performLocalSearch(query: String): List<Any> {
 		if (!isOnline.value) {
-			val availableIds = downloadDao.getAllDownloadsList()
+			val availableIds = downloadManager.getCurrentDownloads()
 				.filter { it.status == DownloadStatus.DOWNLOADED }
 				.mapTo(mutableSetOf()) { it.songId } + playbackCacheManager.fullyCachedSongIds.value
 			return songDao.searchSongsList(query)

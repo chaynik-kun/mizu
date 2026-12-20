@@ -72,9 +72,9 @@ fun NowPlayingInfoRow(
 						}
 					},
 					inlineContent = InlineExplicitIconLarge,
-					modifier = Modifier.clickable(onClick = dropUnlessResumed {
-						song.albumId?.let {
-							backStack.removeLastOrNull()
+					modifier = Modifier.clickable(enabled = !isRadio && !song.albumId.isNullOrBlank(), onClick = dropUnlessResumed {
+						song.albumId?.takeIf { !isRadio && it.isNotBlank() }?.let { albumId ->
+							backStack.remove(Screen.NowPlaying)
 
 							val lastScreen = backStack.lastOrNull()
 
@@ -87,8 +87,7 @@ fun NowPlayingInfoRow(
 							if (!isSameAlbum)
 								backStack.add(
 									Screen.CollectionDetail(
-										playerState.collection?.id
-											?: return@dropUnlessResumed,
+										albumId,
 										""
 									)
 								)
@@ -102,9 +101,9 @@ fun NowPlayingInfoRow(
 			}
 			MarqueeText(
 				modifier = Modifier.clickable(
-					song != null,
+					enabled = !isRadio && !song?.artistId.isNullOrBlank(),
 					onClick = dropUnlessResumed {
-						song?.artistId?.let { id ->
+						song?.artistId?.takeIf { !isRadio && it.isNotBlank() }?.let { id ->
 							backStack.remove(Screen.NowPlaying)
 							backStack.add(Screen.ArtistDetail(id))
 						}

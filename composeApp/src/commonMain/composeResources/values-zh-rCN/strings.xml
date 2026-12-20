@@ -473,7 +473,7 @@
 	<string name="app_icon_green">绿色的</string>
 	<string name="app_icon_brown">棕色的</string>
 	<string name="title_play_on">播放设备</string>
-	<string name="info_this_device">这个装置</string>
+	<string name="info_this_device">本机</string>
 	<string name="info_no_devices_found">未找到设备</string>
 	<string name="info_connecting">正在连接…</string>
 	<string name="info_connected">已连接</string>
@@ -501,4 +501,20 @@
 	<string name="title_delete_download">删除下载？</string>
 	<string name="title_delete_downloaded_album">删除已下载的专辑？</string>
 	<string name="info_delete_download_description">“%1$s”的已下载文件将从此设备中移除。</string>
+	<string name="notice_cast_queue_locked">投放时无法更改播放队列。请先切换到“本机”。</string>
+	<string name="notice_playlist_delete_denied">服务器不允许删除此播放列表。</string>
+	<string name="notice_playback_command_failed">无法更新播放。队列已保留。</string>
+	<string name="title_discord_application_id">Discord 应用 ID</string>
+	<string name="info_discord_application_id">输入 Discord 开发者门户中的公开应用 ID。</string>
+	<string name="info_login_tagline">听自己服务器上的音乐</string>
+	<string name="action_login_show_password">显示密码</string>
+	<string name="action_login_hide_password">隐藏密码</string>
+	<string name="action_clear_legacy_downloads">删除未关联账户的下载</string>
+	<string name="error_clear_legacy_downloads">无法删除未关联账户的下载。</string>
+	<string name="info_clear_legacy_downloads">删除旧版 Mizu 中无法关联到账户的下载。已关联到任意账户的下载会保留。</string>
+	<string name="notice_legacy_downloads_cleared">已删除未关联账户的下载。</string>
+	<string name="title_discord_presence">Discord 听歌状态</string>
+	<string name="subtitle_discord_presence">如果已安装并登录 Discord 应用，就在你的 Discord 个人资料中显示歌曲和艺人。</string>
+	<string name="info_discord_presence_error">无法更新你的 Discord 活动。</string>
+	<string name="info_discord_presence_unavailable">此构建版本不支持 Discord Rich Presence。</string>
 </resources>

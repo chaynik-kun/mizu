@@ -506,4 +506,20 @@
 	<string name="title_delete_download">ダウンロードを削除しますか？</string>
 	<string name="title_delete_downloaded_album">ダウンロード済みアルバムを削除しますか？</string>
 	<string name="info_delete_download_description">「%1$s」のダウンロード済みファイルはこの端末から削除されます。</string>
+	<string name="notice_cast_queue_locked">キャスト中はキューを変更できません。先にこのデバイスに切り替えてください。</string>
+	<string name="notice_playlist_delete_denied">サーバーはこのプレイリストの削除を許可していません。</string>
+	<string name="notice_playback_command_failed">再生を更新できませんでした。キューは保持されています。</string>
+	<string name="title_discord_application_id">Discord アプリケーション ID</string>
+	<string name="info_discord_application_id">Discord 開発者ポータルの公開アプリケーション ID を入力してください。</string>
+	<string name="info_login_tagline">自分のサーバーから音楽を</string>
+	<string name="action_login_show_password">パスワードを表示</string>
+	<string name="action_login_hide_password">パスワードを非表示</string>
+	<string name="action_clear_legacy_downloads">アカウントに紐付いていないダウンロードを削除</string>
+	<string name="error_clear_legacy_downloads">アカウントに紐付いていないダウンロードを削除できませんでした。</string>
+	<string name="info_clear_legacy_downloads">旧バージョンの Mizu でダウンロードした項目のうち、アカウントに紐付けられなかったものを削除します。いずれかのアカウントに紐付いている項目は保持されます。</string>
+	<string name="notice_legacy_downloads_cleared">アカウントに紐付いていないダウンロードを削除しました。</string>
+	<string name="title_discord_presence">Discord にリスニングアクティビティを表示</string>
+	<string name="subtitle_discord_presence">Discord アプリがインストール済みで、そのアプリにログインしている場合に、曲とアーティストを Discord プロフィールに表示します。</string>
+	<string name="info_discord_presence_error">Discord のアクティビティを更新できませんでした。</string>
+	<string name="info_discord_presence_unavailable">このビルドでは Discord Rich Presence を利用できません。</string>
 </resources>

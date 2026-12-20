@@ -23,7 +23,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import chaynik.mizu.shared.MediaPlayerViewModel
 import chaynik.mizu.ui.components.common.ErrorBox
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.screens.lyrics.components.LyricsScreenContent
 import chaynik.mizu.ui.screens.lyrics.components.LyricsScreenLoadingView
 import chaynik.mizu.ui.screens.lyrics.components.LyricsScreenPlaceholder
@@ -73,7 +73,7 @@ fun NowPlayingLyrics(
 		}
 
 		val viewModel = koinViewModel<LyricsScreenViewModel>(
-			viewModelStoreOwner = koinInject<PersistentViewModelStoreOwner>()
+			viewModelStoreOwner = LocalPersistentViewModelStoreOwner.current
 		)
 		LaunchedEffect(song.id) { viewModel.loadLyrics(song) }
 		val lyricsLoadState by viewModel.lyricsState.collectAsStateWithLifecycle()

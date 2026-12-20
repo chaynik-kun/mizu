@@ -1,5 +1,6 @@
 package chaynik.mizu.data.database.dao
 
+import kotlin.time.Instant
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -80,4 +81,10 @@ interface ArtistDao {
 			}
 		}
 	}
+
+	@Query("UPDATE ArtistEntity SET starredAt = :starredAt WHERE artistId = :id")
+	suspend fun setStarredAt(id: String, starredAt: Instant?)
+
+	@Query("SELECT starredAt FROM ArtistEntity WHERE artistId = :id")
+	suspend fun getStarredAt(id: String): Instant?
 }

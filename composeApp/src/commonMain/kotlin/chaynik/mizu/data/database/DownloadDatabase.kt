@@ -8,7 +8,7 @@ import chaynik.mizu.data.database.dao.DownloadDao
 import chaynik.mizu.data.database.entities.DownloadEntity
 
 @Database(
-	version = 3,
+	version = 4,
 	entities = [DownloadEntity::class]
 )
 @ConstructedBy(DownloadDatabaseConstructor::class)

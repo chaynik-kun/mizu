@@ -158,4 +158,26 @@
     <string name="title_delete_download">Download löschen?</string>
     <string name="title_delete_downloaded_album">Heruntergeladenes Album löschen?</string>
     <string name="info_delete_download_description">Die heruntergeladenen Dateien von «%1$s» werden von diesem Gerät entfernt.</string>
+	<string name="notice_cast_queue_locked">Während der Übertragung lässt sich die Warteschlange nicht ändern. Wechsle zuerst zu diesem Gerät.</string>
+	<string name="notice_playlist_delete_denied">Der Server erlaubt das Löschen dieser Wiedergabeliste nicht.</string>
+	<string name="notice_playback_command_failed">Die Wiedergabe konnte nicht aktualisiert werden. Deine Warteschlange wurde beibehalten.</string>
+	<string name="info_click_to_retry">Drücke zum Neustarten</string>
+	<string name="error_login_unknown_host">Server nicht gefunden. Überprüfen Sie die Adresse und Internetverbindung.</string>
+	<string name="error_login_timeout">Der Server antwortet nicht. Versuchen Sie es später noch einmal.</string>
+	<string name="error_login_tls">Es konnte keine sichere Verbindung hergestellt werden. Überprüfen Sie das Serverzertifikat.</string>
+	<string name="error_login_credentials">Falscher Benutzername oder Passwort.</string>
+	<string name="error_login_generic">Es konnte keine Verbindung zum Server hergestellt werden.</string>
+	<string name="title_discord_application_id">Discord-Anwendungs-ID</string>
+	<string name="info_discord_application_id">Gib die öffentliche Anwendungs-ID aus dem Discord Developer Portal ein.</string>
+	<string name="info_login_tagline">Musik von deinem Server</string>
+	<string name="action_login_show_password">Passwort anzeigen</string>
+	<string name="action_login_hide_password">Passwort ausblenden</string>
+	<string name="action_clear_legacy_downloads">Nicht zugeordnete Downloads löschen</string>
+	<string name="error_clear_legacy_downloads">Nicht zugeordnete Downloads konnten nicht gelöscht werden.</string>
+	<string name="info_clear_legacy_downloads">Lösche Downloads aus älteren Mizu-Versionen, die keinem Konto zugeordnet werden konnten. Downloads, die einem Konto zugeordnet sind, bleiben erhalten.</string>
+	<string name="notice_legacy_downloads_cleared">Nicht zugeordnete Downloads wurden gelöscht.</string>
+	<string name="title_discord_presence">Höraktivität in Discord</string>
+	<string name="subtitle_discord_presence">Zeige Titel und Interpret in deinem Discord-Profil an, wenn die Discord-App installiert ist und du dort angemeldet bist.</string>
+	<string name="info_discord_presence_error">Deine Aktivität in Discord konnte nicht aktualisiert werden.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence ist in diesem Build nicht verfügbar.</string>
 </resources>

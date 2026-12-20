@@ -7,7 +7,6 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import chaynik.mizu.data.database.dao.AlbumDao
 import chaynik.mizu.data.database.dao.ArtistDao
-import chaynik.mizu.data.database.dao.DownloadDao
 import chaynik.mizu.data.database.dao.GenreDao
 import chaynik.mizu.data.database.dao.LyricDao
 import chaynik.mizu.data.database.dao.PlaylistDao
@@ -16,7 +15,6 @@ import chaynik.mizu.data.database.dao.SongDao
 import chaynik.mizu.data.database.dao.SyncActionDao
 import chaynik.mizu.data.database.entities.AlbumEntity
 import chaynik.mizu.data.database.entities.ArtistEntity
-import chaynik.mizu.data.database.entities.DownloadEntity
 import chaynik.mizu.data.database.entities.GenreEntity
 import chaynik.mizu.data.database.entities.LyricEntity
 import chaynik.mizu.data.database.entities.PlaylistEntity
@@ -26,7 +24,7 @@ import chaynik.mizu.data.database.entities.SongEntity
 import chaynik.mizu.data.database.entities.SyncActionEntity
 
 @Database(
-	version = 16,
+	version = 17,
 	entities = [
 		AlbumEntity::class,
 		GenreEntity::class,
@@ -36,8 +34,7 @@ import chaynik.mizu.data.database.entities.SyncActionEntity
 		ArtistEntity::class,
 		RadioEntity::class,
 		LyricEntity::class,
-		SyncActionEntity::class,
-		DownloadEntity::class
+		SyncActionEntity::class
 	]
 )
 @ColumnTypeConverters(Converters::class)
@@ -45,7 +42,6 @@ import chaynik.mizu.data.database.entities.SyncActionEntity
 abstract class CacheDatabase : RoomDatabase() {
 	abstract fun albumDao(): AlbumDao
 	abstract fun genreDao(): GenreDao
-	abstract fun downloadDao(): DownloadDao
 	abstract fun playlistDao(): PlaylistDao
 	abstract fun songDao(): SongDao
 	abstract fun artistDao(): ArtistDao

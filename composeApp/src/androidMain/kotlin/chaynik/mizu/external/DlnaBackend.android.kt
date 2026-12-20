@@ -6,7 +6,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import org.w3c.dom.Document
 import java.net.*
@@ -30,6 +32,7 @@ class DlnaBackend(private val context: Context) : RemotePlaybackBackend {
 	private val seenLocations = mutableMapOf<String, Long>()
 	private val locations = Channel<Pair<String, String?>>(Channel.BUFFERED)
 	private val fetchLimit = Semaphore(4)
+	private val transport = Mutex()
 	private var selected: RendererRecord? = null
 	private var discoveryJob: Job? = null
 	private var pollingJob: Job? = null
@@ -90,30 +93,54 @@ class DlnaBackend(private val context: Context) : RemotePlaybackBackend {
 	}
 	private fun publishTargets() { mutableTargets.value = records.values.map { it.renderer.target }.distinctBy { it.id } }
 
-	override suspend fun connect(target: PlaybackTarget) {
+	override suspend fun connect(target: PlaybackTarget) = transport.withLock {
 		selected = synchronized(records) { records[(target as PlaybackTarget.Dlna).id] } ?: error("Device unavailable")
 		mutableStatus.value = BackendPlaybackStatus(connected = true)
 		startPolling()
 	}
-	override suspend fun disconnect() { pollingJob?.cancel(); pollingJob = null; selected = null; mutableStatus.value = BackendPlaybackStatus() }
-	override suspend fun play() { action("Play", "<Speed>1</Speed>") }
-	override suspend fun pause() { action("Pause") }
-	override suspend fun stop() { advanceGuard.onManualStop(); action("Stop") }
-	override suspend fun seekTo(positionMs: Long) { action("Seek", "<Unit>REL_TIME</Unit><Target>${formatTime(positionMs)}</Target>") }
-	override suspend fun next() { if (queueIndex + 1 < queue.size) loadIndex(queueIndex + 1, 0) }
-	override suspend fun previous() { if (queueIndex > 0) loadIndex(queueIndex - 1, 0) else seekTo(0) }
 
-	override suspend fun load(item: RemotePlaybackItem, queue: List<RemotePlaybackItem>, startIndex: Int, positionMs: Long) {
+	override suspend fun disconnect() = transport.withLock {
+		pollingJob?.cancel()
+		pollingJob = null
+		synchronized(records) { selected = null }
+		queue = emptyList()
+		queueIndex = 0
+		mutableStatus.value = BackendPlaybackStatus()
+	}
+
+	override suspend fun play() = transport.withLock { action("Play", "<Speed>1</Speed>") }
+	override suspend fun pause() = transport.withLock { action("Pause") }
+	override suspend fun stop() = transport.withLock {
+		// 停止后不再允许轮询切到下一首
+		advanceGuard.onManualStop()
+		if (selected != null) action("Stop")
+		pollingJob?.cancel()
+		pollingJob = null
+	}
+	override suspend fun seekTo(positionMs: Long) = transport.withLock { seekLocked(positionMs) }
+	override suspend fun next() = transport.withLock { if (queueIndex + 1 < queue.size) loadIndex(queueIndex + 1, 0) }
+	override suspend fun previous() = transport.withLock { if (queueIndex > 0) loadIndex(queueIndex - 1, 0) else seekLocked(0) }
+
+	private suspend fun seekLocked(positionMs: Long) {
+		action("Seek", "<Unit>REL_TIME</Unit><Target>${formatTime(positionMs)}</Target>")
+	}
+
+	override suspend fun load(item: RemotePlaybackItem, queue: List<RemotePlaybackItem>, startIndex: Int, positionMs: Long) = transport.withLock {
 		require(startIndex in queue.indices && queue[startIndex].track.id == item.track.id) { "Queue/current item mismatch" }
 		this.queue = queue; loadIndex(startIndex, positionMs)
 	}
 	private suspend fun loadIndex(index: Int, positionMs: Long) {
 		advanceGuard.onLoadStarted(); queueIndex = index
 		val item = queue[index]
-		val metadata = "&lt;DIDL-Lite xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\"&gt;&lt;item id=\"${escape(item.track.id)}\" parentID=\"0\" restricted=\"1\"&gt;&lt;dc:title&gt;${escape(item.track.title)}&lt;/dc:title&gt;&lt;upnp:artist&gt;${escape(item.track.artist.orEmpty())}&lt;/upnp:artist&gt;&lt;upnp:class&gt;object.item.audioItem.musicTrack&lt;/upnp:class&gt;&lt;res protocolInfo=\"http-get:*:${item.mimeType.orEmpty()}:*\"&gt;${escape(item.uri)}&lt;/res&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;"
-		action("SetAVTransportURI", "<CurrentURI>${escape(item.uri)}</CurrentURI><CurrentURIMetaData>$metadata</CurrentURIMetaData>")
-		if (positionMs > 0) seekTo(positionMs)
-		play(); advanceGuard.onLoadReady()
+		loadDlnaTransport(item, positionMs, ::action) { resumePosition ->
+			// Kodi 只在播放态接受跳转
+			check(withTimeoutOrNull(6_000L) {
+				while (queryTransportState() != DlnaTransportState.PLAYING) delay(200L)
+				true
+			} == true) { "The renderer did not start playback" }
+			seekLocked(resumePosition)
+		}
+		advanceGuard.onLoadReady()
 		mutableStatus.value = BackendPlaybackStatus(true, RemotePlaybackState.PLAYING, positionMs, item.track.durationMs, item.track.id, index)
 	}
 
@@ -124,23 +151,39 @@ class DlnaBackend(private val context: Context) : RemotePlaybackBackend {
 		}
 	}
 
-	private fun startPolling() { pollingJob?.cancel(); pollingJob = scope.launch {
-		while (isActive && selected != null) {
-			runCatching {
-				val renderer = selected?.renderer ?: return@runCatching
-				val position = soapDocument(renderer.avTransport, "urn:schemas-upnp-org:service:AVTransport:1#GetPositionInfo", envelope("GetPositionInfo", "", "AVTransport"))
-				val transport = soapDocument(renderer.avTransport, "urn:schemas-upnp-org:service:AVTransport:1#GetTransportInfo", envelope("GetTransportInfo", "", "AVTransport"))
-				val positionMs = position.text("RelTime")?.let(::parseTime) ?: mutableStatus.value.positionMs
-				val dlnaState = transport.text("CurrentTransportState").toDlnaState()
-				if (advanceGuard.onState(dlnaState, queueIndex + 1 < queue.size)) {
-					loadIndex(queueIndex + 1, 0)
-				} else {
-					mutableStatus.value = mutableStatus.value.copy(connected = true, state = dlnaState.toRemoteState(), positionMs = positionMs, currentItemId = queue.getOrNull(queueIndex)?.track?.id, queueIndex = queueIndex, error = null)
+	private suspend fun queryTransportState(): DlnaTransportState = withContext(Dispatchers.IO) {
+		val renderer = selected?.renderer ?: error("Device unavailable")
+		val response = soapDocument(renderer.avTransport, "urn:schemas-upnp-org:service:AVTransport:1#GetTransportInfo", envelope("GetTransportInfo", "", "AVTransport"))
+		response.text("CurrentTransportState").toDlnaState()
+	}
+
+	private fun startPolling() {
+		pollingJob?.cancel()
+		pollingJob = scope.launch {
+			while (isActive) {
+				delay(2_000)
+				transport.withLock {
+					val renderer = selected?.renderer ?: return@launch
+					try {
+						val position = soapDocument(renderer.avTransport, "urn:schemas-upnp-org:service:AVTransport:1#GetPositionInfo", envelope("GetPositionInfo", "", "AVTransport"))
+						ensureActive()
+						val dlnaState = queryTransportState()
+						ensureActive()
+						val positionMs = position.text("RelTime")?.let(::parseTime) ?: mutableStatus.value.positionMs
+						if (advanceGuard.onState(dlnaState, queueIndex + 1 < queue.size)) {
+							loadIndex(queueIndex + 1, 0)
+						} else {
+							mutableStatus.value = mutableStatus.value.copy(connected = true, state = dlnaState.toRemoteState(), positionMs = positionMs, currentItemId = queue.getOrNull(queueIndex)?.track?.id, queueIndex = queueIndex, error = null)
+						}
+					} catch (error: CancellationException) {
+						throw error
+					} catch (_: Exception) {
+						mutableStatus.value = mutableStatus.value.copy(connected = false, state = RemotePlaybackState.ERROR, error = "Device disconnected")
+					}
 				}
-			}.onFailure { mutableStatus.value = mutableStatus.value.copy(connected = false, state = RemotePlaybackState.ERROR, error = "Device disconnected") }
-			delay(2_000)
+			}
 		}
-	} }
+	}
 
 	private fun getProtocolInfo(url: String): RemotePlaybackCapabilities {
 		val document = soapDocument(url, "urn:schemas-upnp-org:service:ConnectionManager:1#GetProtocolInfo", envelope("GetProtocolInfo", "", "ConnectionManager"))
@@ -149,15 +192,25 @@ class DlnaBackend(private val context: Context) : RemotePlaybackBackend {
 	}
 	override fun capabilities(target: PlaybackTarget) = synchronized(records) { records[(target as? PlaybackTarget.Dlna)?.id]?.capabilities } ?: RemotePlaybackCapabilities()
 
-	private fun envelope(name: String, body: String, service: String) = "<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><u:$name xmlns:u=\"urn:schemas-upnp-org:service:$service:1\"><InstanceID>0</InstanceID>$body</u:$name></s:Body></s:Envelope>"
+	private fun envelope(name: String, body: String, service: String) = DlnaTransportXml.envelope(name, body, service)
 	private fun httpGet(url: String): ByteArray = (URL(url).openConnection() as HttpURLConnection).run { connectTimeout = 4000; readTimeout = 4000; inputStream.use { it.readBytes() } }
 	private fun soap(url: String, action: String, data: String): ByteArray = (URL(url).openConnection() as HttpURLConnection).run { requestMethod = "POST"; connectTimeout = 5000; readTimeout = 5000; doOutput = true; setRequestProperty("Content-Type", "text/xml; charset=utf-8"); setRequestProperty("SOAPAction", "\"$action\""); outputStream.use { it.write(data.encodeToByteArray()) }; inputStream.use { it.readBytes() } }
 	private fun soapDocument(url: String, action: String, data: String) = SecureXmlParser.parse(soap(url, action, data))
 	private fun Document.text(localName: String) = getElementsByTagNameNS("*", localName).item(0)?.textContent?.trim()
 	private fun String?.toDlnaState() = runCatching { DlnaTransportState.valueOf(this.orEmpty().uppercase()) }.getOrDefault(DlnaTransportState.UNKNOWN)
 	private fun DlnaTransportState.toRemoteState() = when (this) { DlnaTransportState.PLAYING -> RemotePlaybackState.PLAYING; DlnaTransportState.PAUSED_PLAYBACK -> RemotePlaybackState.PAUSED; DlnaTransportState.TRANSITIONING -> RemotePlaybackState.BUFFERING; DlnaTransportState.STOPPED, DlnaTransportState.NO_MEDIA_PRESENT -> RemotePlaybackState.STOPPED; else -> RemotePlaybackState.IDLE }
-	private fun escape(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-	private fun formatTime(ms: Long) = "%02d:%02d:%02d".format(ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60)
+	private fun formatTime(ms: Long) = "%02d:%02d:%02d".format(java.util.Locale.ROOT, ms / 3_600_000, ms / 60_000 % 60, ms / 1000 % 60)
 	private fun parseTime(value: String): Long { val p = value.substringBefore('.').split(':').mapNotNull(String::toLongOrNull); return if (p.size == 3) (p[0] * 3600 + p[1] * 60 + p[2]) * 1000 else 0 }
 	override fun close() { closed = true; discoveryJob?.cancel(); pollingJob?.cancel(); locations.close(); scope.cancel() }
+}
+
+internal suspend fun loadDlnaTransport(
+	item: RemotePlaybackItem,
+	positionMs: Long,
+	action: suspend (String, String) -> Unit,
+	seek: suspend (Long) -> Unit
+) {
+	action("SetAVTransportURI", DlnaTransportXml.setTransportUriBody(item))
+	action("Play", "<Speed>1</Speed>")
+	if (positionMs > 0) seek(positionMs)
 }

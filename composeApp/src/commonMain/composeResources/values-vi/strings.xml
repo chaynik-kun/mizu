@@ -503,4 +503,20 @@
 	<string name="title_delete_download">Xóa bản tải xuống?</string>
 	<string name="title_delete_downloaded_album">Xóa album đã tải xuống?</string>
 	<string name="info_delete_download_description">Các tệp đã tải xuống của \"%1$s\" sẽ bị xóa khỏi thiết bị này.</string>
+	<string name="notice_cast_queue_locked">Không thể thay đổi hàng đợi khi đang truyền. Hãy chuyển sang thiết bị này trước.</string>
+	<string name="notice_playlist_delete_denied">Máy chủ không cho phép xóa danh sách phát này.</string>
+	<string name="notice_playback_command_failed">Không thể cập nhật phát nhạc. Hàng đợi đã được giữ lại.</string>
+	<string name="title_discord_application_id">ID ứng dụng Discord</string>
+	<string name="info_discord_application_id">Nhập ID ứng dụng công khai từ cổng thông tin dành cho nhà phát triển Discord.</string>
+	<string name="info_login_tagline">Nhạc từ máy chủ của bạn</string>
+	<string name="action_login_show_password">Hiện mật khẩu</string>
+	<string name="action_login_hide_password">Ẩn mật khẩu</string>
+	<string name="action_clear_legacy_downloads">Xóa các bản tải xuống chưa liên kết</string>
+	<string name="error_clear_legacy_downloads">Không thể xóa các bản tải xuống chưa liên kết.</string>
+	<string name="info_clear_legacy_downloads">Xóa các bản tải xuống từ những phiên bản Mizu cũ mà không thể liên kết với tài khoản. Các bản tải xuống đã liên kết với bất kỳ tài khoản nào sẽ được giữ lại.</string>
+	<string name="notice_legacy_downloads_cleared">Đã xóa các bản tải xuống chưa liên kết.</string>
+	<string name="title_discord_presence">Hoạt động nghe nhạc trên Discord</string>
+	<string name="subtitle_discord_presence">Hiển thị bài hát và nghệ sĩ trên hồ sơ Discord khi ứng dụng Discord đã được cài đặt và bạn đã đăng nhập vào ứng dụng đó.</string>
+	<string name="info_discord_presence_error">Không thể cập nhật hoạt động của bạn trên Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence không khả dụng trong bản dựng này.</string>
 </resources>

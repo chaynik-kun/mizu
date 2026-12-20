@@ -9,8 +9,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.notice_deleted_download
 import mizu.composeapp.generated.resources.notice_download_started
@@ -23,6 +28,7 @@ import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.SnackBarManager
 import chaynik.mizu.domain.manager.PlaybackCacheManager
 import chaynik.mizu.domain.models.DomainAlbum
+import chaynik.mizu.domain.models.DomainPlaylist
 import chaynik.mizu.domain.models.DomainAlbumInfo
 import chaynik.mizu.domain.models.DomainSong
 import chaynik.mizu.domain.models.DomainSongCollection
@@ -45,16 +51,10 @@ class CollectionDetailViewModel(
 ) : ViewModel() {
 
 	val collectionState: StateFlow<UiState<DomainSongCollection>>
-		field = MutableStateFlow(
-			runBlocking {
-				try {
-					val data = repository.getLocalData(collectionId)
-					if (data.songs.isEmpty()) UiState.Loading(data) else UiState.Success(data)
-				} catch (_: Exception) {
-					UiState.Loading()
-				}
-			}
-		)
+		field = MutableStateFlow<UiState<DomainSongCollection>>(UiState.Loading())
+	private var refreshJob: Job? = null
+	private var refreshingFromServer = false
+	private val account = sessionManager.sessionIdentity.value
 
 	val starred: StateFlow<Boolean>
 		field = MutableStateFlow(false)
@@ -68,7 +68,6 @@ class CollectionDetailViewModel(
 	val selectedSongIsStarred: StateFlow<Boolean>
 		field = MutableStateFlow(false)
 
-	private val _selectedSongRating = MutableStateFlow(0)
 	val selectedSongRating: StateFlow<Int>
 		field = MutableStateFlow(0)
 
@@ -95,36 +94,40 @@ class CollectionDetailViewModel(
 			initialValue = emptyList()
 		)
 
-	val otherAlbums = (collectionState.value.data as? DomainAlbum)?.let { album ->
-		repository.getOtherAlbums(album.artistId, album.id)
-	}?.stateIn(
-		scope = viewModelScope,
-		started = SharingStarted.Lazily,
-		initialValue = emptyList()
-	) ?: MutableStateFlow(emptyList())
+	val otherAlbums = collectionState.map { state ->
+		(state.data as? DomainAlbum)?.let { it.artistId to it.id }
+	}.distinctUntilChanged().flatMapLatest { album ->
+		if (album == null) flowOf(emptyList()) else repository.getOtherAlbums(album.first, album.second)
+	}.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
 	init {
 		viewModelScope.launch {
-			sessionManager.isLoggedIn.collect { if (it) refreshCollection(false) }
-		}
-		viewModelScope.launch {
-			combine(connectivityManager.isOnline, playbackCacheManager.fullyCachedSongIds) { online, cached -> online to cached.size }
+			combine(connectivityManager.isOnline, playbackCacheManager.fullyCachedSongIds) { online, cached -> online to cached }
 				.collect { refreshCollection(false) }
 		}
 	}
 
 	fun refreshCollection(fullRefresh: Boolean) {
-		viewModelScope.launch {
-			repository.getCollectionFlow(fullRefresh, collectionId).collect {
-				collectionState.value = it
-				if (it.data is DomainAlbum) {
-					starred.value = albumRepository.isAlbumStarred(it.data as DomainAlbum)
-					rating.value = albumRepository.getAlbumRating(it.data as DomainAlbum)
+		if (refreshingFromServer && !fullRefresh && refreshJob?.isActive == true) return
+		refreshJob?.cancel()
+		refreshingFromServer = fullRefresh
+		refreshJob = viewModelScope.launch {
+			sessionManager.withSession(account) {
+				repository.getCollectionFlow(fullRefresh, collectionId).collect { state ->
+					collectionState.value = state
+					val album = state.data as? DomainAlbum ?: return@collect
+					starred.value = albumRepository.isAlbumStarred(album)
+					rating.value = albumRepository.getAlbumRating(album)
+				}
+				if (collectionState.value.data is DomainAlbum &&
+					(fullRefresh || albumInfoState.value !is UiState.Success) && isOnline.value
+				) {
 					try {
-						val albumInfo = repository.getAlbumInfo(collectionId)
-						albumInfoState.value = UiState.Success(albumInfo.toDomainModel())
-					} catch (e: Exception) {
-						albumInfoState.value = UiState.Error(e)
+						albumInfoState.value = UiState.Success(repository.getAlbumInfo(collectionId).toDomainModel())
+					} catch (error: CancellationException) {
+						throw error
+					} catch (error: Exception) {
+						albumInfoState.value = UiState.Error(error)
 					}
 				}
 			}
@@ -158,22 +161,21 @@ class CollectionDetailViewModel(
 		}
 	}
 
-	fun removeFromPlaylist() {
-		val song = selectedSong.value ?: return
-		val songs = collectionState.value.data?.songs ?: return
+	fun removeFromPlaylist(position: Int, songId: String) {
+		val playlist = collectionState.value.data as? DomainPlaylist ?: return
+		if (!isOnline.value || playlist.readOnly == true || playlist.songs.getOrNull(position)?.id != songId) return
+		clearSelection()
 		viewModelScope.launch {
 			try {
-				sessionManager.api.updatePlaylist(
-					id = collectionId,
-					songIndicesToRemove = listOf(songs.indexOf(song))
-				)
+				repository.removePlaylistSong(account, playlist.id, songId, position)
 				snackBarManager.notify(Res.string.notice_removed_from_playlist)
-				refreshCollection(true)
-			} catch (e: Exception) {
-				Logger.e("CollectionDetailViewModel", "Failed to remove song from playlist", e)
+				refreshCollection(false)
+			} catch (error: CancellationException) {
+				throw error
+			} catch (error: Exception) {
+				collectionState.value = UiState.Error(error, collectionState.value.data)
 			}
 		}
-		clearSelection()
 	}
 
 	fun starSelectedSong() {
@@ -203,7 +205,7 @@ class CollectionDetailViewModel(
 			val selection = selectedSong.value ?: return@launch
 			runCatching {
 				songRepository.rateSong(selection, rating)
-				_selectedSongRating.value = rating
+				selectedSongRating.value = rating
 			}
 		}
 	}

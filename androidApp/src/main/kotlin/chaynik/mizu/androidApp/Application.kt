@@ -8,6 +8,7 @@ import coil3.SingletonImageLoader
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
+import chaynik.mizu.androidApp.discord.DiscordIntegration
 import chaynik.mizu.androidApp.shared.AndroidResourceProvider
 import chaynik.mizu.di.initKoin
 import chaynik.mizu.di.initializeSingletonImageLoader
@@ -45,6 +46,7 @@ class Application : android.app.Application() {
 
 		initKoin {
 			modules(module {
+				DiscordIntegration.register(this)
 				single<ResourceProvider> {
 					AndroidResourceProvider(this@Application)
 				}

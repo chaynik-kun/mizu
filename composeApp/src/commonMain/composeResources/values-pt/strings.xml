@@ -514,4 +514,20 @@
 	<string name="title_delete_download">Eliminar transferência?</string>
 	<string name="title_delete_downloaded_album">Eliminar álbum transferido?</string>
 	<string name="info_delete_download_description">Os ficheiros transferidos de «%1$s» serão removidos deste dispositivo.</string>
+	<string name="notice_cast_queue_locked">Não é possível alterar a fila durante a transmissão. Muda primeiro para «Este dispositivo».</string>
+	<string name="notice_playlist_delete_denied">O servidor não permite eliminar esta lista de reprodução.</string>
+	<string name="notice_playback_command_failed">Não foi possível atualizar a reprodução. A fila foi mantida.</string>
+	<string name="title_discord_application_id">ID da aplicação Discord</string>
+	<string name="info_discord_application_id">Introduz o ID público da aplicação que consta no portal de programadores do Discord.</string>
+	<string name="info_login_tagline">Música do teu servidor</string>
+	<string name="action_login_show_password">Mostrar palavra-passe</string>
+	<string name="action_login_hide_password">Ocultar palavra-passe</string>
+	<string name="action_clear_legacy_downloads">Eliminar transferências não associadas</string>
+	<string name="error_clear_legacy_downloads">Não foi possível eliminar as transferências não associadas.</string>
+	<string name="info_clear_legacy_downloads">Elimina as transferências de versões anteriores do Mizu que não foi possível associar a uma conta. As transferências associadas a qualquer conta serão mantidas.</string>
+	<string name="notice_legacy_downloads_cleared">As transferências não associadas foram eliminadas.</string>
+	<string name="title_discord_presence">Atividade de escuta no Discord</string>
+	<string name="subtitle_discord_presence">Mostra a faixa e o artista no teu perfil do Discord se a aplicação Discord estiver instalada e tiveres sessão iniciada nela.</string>
+	<string name="info_discord_presence_error">Não foi possível atualizar a tua atividade no Discord.</string>
+	<string name="info_discord_presence_unavailable">O Discord Rich Presence não está disponível nesta compilação.</string>
 </resources>

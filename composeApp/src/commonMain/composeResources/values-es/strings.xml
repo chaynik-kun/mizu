@@ -490,7 +490,7 @@
 	<string name="app_icon_green">Verde</string>
 	<string name="app_icon_brown">Marrón</string>
 	<string name="title_play_on">Reproducir en</string>
-	<string name="info_this_device">este dispositivo</string>
+	<string name="info_this_device">Este dispositivo</string>
 	<string name="info_no_devices_found">No se encontraron dispositivos</string>
 	<string name="info_connecting">Conectando…</string>
 	<string name="info_connected">Conectado</string>
@@ -518,4 +518,20 @@
 	<string name="title_delete_download">¿Eliminar descarga?</string>
 	<string name="title_delete_downloaded_album">¿Eliminar álbum descargado?</string>
 	<string name="info_delete_download_description">Los archivos descargados de «%1$s» se eliminarán de este dispositivo.</string>
+	<string name="notice_cast_queue_locked">No se puede cambiar la cola durante la transmisión. Selecciona primero «Este dispositivo».</string>
+	<string name="notice_playlist_delete_denied">El servidor no permite eliminar esta lista de reproducción.</string>
+	<string name="notice_playback_command_failed">No se pudo actualizar la reproducción. Se ha conservado la cola.</string>
+	<string name="title_discord_application_id">ID de aplicación de Discord</string>
+	<string name="info_discord_application_id">Introduce el ID público de la aplicación que figura en el portal de desarrolladores de Discord.</string>
+	<string name="info_login_tagline">Música de tu servidor</string>
+	<string name="action_login_show_password">Mostrar contraseña</string>
+	<string name="action_login_hide_password">Ocultar contraseña</string>
+	<string name="action_clear_legacy_downloads">Eliminar descargas no vinculadas</string>
+	<string name="error_clear_legacy_downloads">No se pudieron eliminar las descargas no vinculadas.</string>
+	<string name="info_clear_legacy_downloads">Elimina las descargas de versiones anteriores de Mizu que no se pudieron vincular a ninguna cuenta. Se conservarán las descargas vinculadas a cualquier cuenta.</string>
+	<string name="notice_legacy_downloads_cleared">Se eliminaron las descargas no vinculadas.</string>
+	<string name="title_discord_presence">Actividad de escucha en Discord</string>
+	<string name="subtitle_discord_presence">Muestra la canción y el artista en tu perfil de Discord si la aplicación de Discord está instalada y has iniciado sesión en ella.</string>
+	<string name="info_discord_presence_error">No se pudo actualizar tu actividad en Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence no está disponible en esta compilación.</string>
 </resources>

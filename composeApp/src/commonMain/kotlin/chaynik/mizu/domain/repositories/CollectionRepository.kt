@@ -1,5 +1,6 @@
 package chaynik.mizu.domain.repositories
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -10,11 +11,11 @@ import chaynik.mizu.data.database.dao.AlbumDao
 import chaynik.mizu.data.database.dao.PlaylistDao
 import chaynik.mizu.data.database.dao.SongDao
 import chaynik.mizu.data.database.mappers.toDomainModel
-import chaynik.mizu.data.database.mappers.toEntity
+import chaynik.mizu.domain.manager.SessionIdentity
 import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.PlaybackCacheManager
-import chaynik.mizu.data.database.dao.DownloadDao
+import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.domain.models.DomainAlbum
 import chaynik.mizu.domain.models.DomainPlaylist
@@ -28,16 +29,16 @@ class CollectionRepository(
 	private val songDao: SongDao,
 	private val dbRepository: DbRepository,
 	private val sessionManager: SessionManager,
-	private val downloadDao: DownloadDao,
+	private val downloadManager: DownloadManager,
 	private val connectivityManager: ConnectivityManager,
 	private val playbackCacheManager: PlaybackCacheManager
 ) {
 	suspend fun getLocalData(collectionId: String): DomainSongCollection {
 		val collection = albumDao.getAlbumById(collectionId)?.toDomainModel()
 			?: playlistDao.getPlaylistById(collectionId)?.toDomainModel()
-			?: throw Error("Collection ID $collectionId is neither a known album or playlist")
+			?: error("The collection is not in the library")
 		if (connectivityManager.isOnline.value) return collection
-		val availableIds = downloadDao.getAllDownloadsList()
+		val availableIds = downloadManager.getCurrentDownloads()
 			.filter { it.status == DownloadStatus.DOWNLOADED }
 			.mapTo(mutableSetOf()) { it.songId } + playbackCacheManager.fullyCachedSongIds.value
 		val songs = collection.songs.filter { it.id in availableIds }
@@ -49,21 +50,8 @@ class CollectionRepository(
 
 	private suspend fun refreshLocalData(collectionId: String): DomainSongCollection {
 		when (val collection = getLocalData(collectionId)) {
-			is DomainAlbum -> {
-				val album = sessionManager.api.getAlbum(collection.id)
-				songDao.updateSongsByAlbumId(album.id, album.songs.map { it.toEntity() })
-				albumDao.insertAlbum(album.toEntity())
-				albumDao.getAlbumById(album.id)?.toDomainModel()
-					?: throw IllegalStateException("Album was not persisted after refresh")
-			}
-
-			is DomainPlaylist -> {
-				val playlist = sessionManager.api.getPlaylist(collection.id)
-				playlistDao.insertPlaylist(playlist.toEntity())
-				dbRepository.syncPlaylistSongs(collection.id)
-				playlistDao.getPlaylistById(playlist.id)?.toDomainModel()
-					?: throw IllegalStateException("Playlist was not persisted after refresh")
-			}
+			is DomainAlbum -> dbRepository.syncAlbum(collection.id).getOrThrow()
+			is DomainPlaylist -> dbRepository.syncPlaylistSongs(collection.id).getOrThrow()
 		}
 		return getLocalData(collectionId)
 	}
@@ -72,12 +60,20 @@ class CollectionRepository(
 		fullRefresh: Boolean,
 		collectionId: String
 	): Flow<UiState<DomainSongCollection>> = flow {
-		val localData = getLocalData(collectionId)
-		if (fullRefresh) {
+		val localData = try {
+			getLocalData(collectionId)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (error: Exception) {
+			emit(UiState.Error(error))
+			return@flow
+		}
+		if (fullRefresh && connectivityManager.isOnline.value) {
 			emit(UiState.Loading(data = localData))
 			try {
 				emit(UiState.Success(data = refreshLocalData(collectionId)))
 			} catch (error: Exception) {
+				if (error is CancellationException) throw error
 				emit(UiState.Error(error = error, data = localData))
 			}
 		} else {
@@ -93,7 +89,10 @@ class CollectionRepository(
 		.getSongById(songId)
 		?.toDomainModel()
 
+	internal suspend fun removePlaylistSong(identity: SessionIdentity, playlistId: String, songId: String, position: Int) =
+		dbRepository.removePlaylistSong(identity, playlistId, songId, position)
+
 	suspend fun getAlbumInfo(albumId: String): ApiAlbumInfo {
-		return sessionManager.api.getAlbumInfo(albumId)
+		return sessionManager.withSession { it.getAlbumInfo(albumId) }
 	}
 }

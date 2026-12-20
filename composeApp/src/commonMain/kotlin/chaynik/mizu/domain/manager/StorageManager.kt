@@ -1,14 +1,15 @@
 package chaynik.mizu.domain.manager
 
-
 import io.ktor.utils.io.ByteReadChannel
 
 expect class StorageManager {
-	fun getDownloadPath(songId: String, extension: String): String
-	fun deleteFile(path: String): Boolean
+	fun getDownloadPath(namespace: String, songId: String, extension: String): String
+	fun deleteFile(namespace: String, path: String): Boolean
 	fun getFileSize(path: String): Long
-	suspend fun saveFile(path: String, channel: ByteReadChannel)
+	suspend fun saveFile(path: String, channel: ByteReadChannel, onCommitted: () -> Unit = {})
 	fun getFreeSpace(): Long
 	fun getTotalSpace(): Long
-	fun clearDownloads()
+	fun recoverDownloads(namespace: String, retainedPaths: Set<String>)
+	fun clearDownloads(namespace: String)
+	fun clearLegacyDownloads()
 }

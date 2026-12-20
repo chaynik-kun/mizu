@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.koin.android.ext.android.inject
 import chaynik.mizu.App
+import chaynik.mizu.androidApp.discord.DiscordIntegration
 import chaynik.mizu.domain.manager.PermissionManager
 
 class MainActivity : ComponentActivity() {
@@ -14,6 +15,7 @@ class MainActivity : ComponentActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		installSplashScreen()
 		super.onCreate(savedInstanceState)
+		DiscordIntegration.attach(this)
 		permissionManager.registerLauncher(this)
 		enableEdgeToEdge()
 		setContent { App(developerBuild = BuildConfig.DEBUG) }

@@ -193,6 +193,10 @@ sealed interface Screen : NavKey {
 
 		@Immutable
 		@Serializable
+		data class LoginCustomHeaders(val account: String) : Settings
+
+		@Immutable
+		@Serializable
 		data object StreamingQuality : Settings
 
 		@Immutable

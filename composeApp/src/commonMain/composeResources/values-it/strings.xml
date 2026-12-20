@@ -518,4 +518,20 @@
 	<string name="title_delete_download">Eliminare il download?</string>
 	<string name="title_delete_downloaded_album">Eliminare l'album scaricato?</string>
 	<string name="info_delete_download_description">I file scaricati di «%1$s» verranno rimossi da questo dispositivo.</string>
+	<string name="notice_cast_queue_locked">La coda non può essere modificata durante la trasmissione. Passa prima a questo dispositivo.</string>
+	<string name="notice_playlist_delete_denied">Il server non consente di eliminare questa playlist.</string>
+	<string name="notice_playback_command_failed">Impossibile aggiornare la riproduzione. La coda è stata mantenuta.</string>
+	<string name="title_discord_application_id">ID applicazione Discord</string>
+	<string name="info_discord_application_id">Inserisci l’ID pubblico dell’applicazione dal portale sviluppatori di Discord.</string>
+	<string name="info_login_tagline">Musica dal tuo server</string>
+	<string name="action_login_show_password">Mostra password</string>
+	<string name="action_login_hide_password">Nascondi password</string>
+	<string name="action_clear_legacy_downloads">Elimina i download non associati</string>
+	<string name="error_clear_legacy_downloads">Impossibile eliminare i download non associati.</string>
+	<string name="info_clear_legacy_downloads">Elimina i download delle versioni precedenti di Mizu che non è stato possibile associare a un account. I download associati a qualsiasi account verranno conservati.</string>
+	<string name="notice_legacy_downloads_cleared">I download non associati sono stati eliminati.</string>
+	<string name="title_discord_presence">Attività di ascolto su Discord</string>
+	<string name="subtitle_discord_presence">Mostra il brano e l’artista sul tuo profilo Discord se l’app Discord è installata e hai effettuato l’accesso al suo interno.</string>
+	<string name="info_discord_presence_error">Impossibile aggiornare la tua attività su Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence non è disponibile in questa build.</string>
 </resources>

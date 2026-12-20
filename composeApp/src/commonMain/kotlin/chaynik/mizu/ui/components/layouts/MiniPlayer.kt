@@ -70,6 +70,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import chaynik.mizu.LocalNavStack
 import chaynik.mizu.domain.manager.PreferenceManager
 import chaynik.mizu.domain.manager.SessionManager
+import chaynik.mizu.util.ui.artwork
+import chaynik.mizu.util.ui.rememberArtwork
 import chaynik.mizu.domain.models.settings.MiniPlayerProgressStyle
 import chaynik.mizu.domain.models.settings.sanitizedMiniPlayerProgress
 import chaynik.mizu.domain.models.settings.NavbarConfig
@@ -136,11 +138,10 @@ fun MiniPlayer(
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val sessionManager = koinInject<SessionManager>()
-	val model = remember(song?.coverArtId) {
+	val artwork = sessionManager.rememberArtwork(song?.coverArtId)
+	val model = remember(artwork) {
 		ImageRequest.Builder(coilPlatformContext)
-			.data(song?.coverArtId?.let { sessionManager.getCoverArtUrl(it) })
-			.memoryCacheKey(song?.coverArtId)
-			.diskCacheKey(song?.coverArtId)
+			.artwork(artwork)
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()

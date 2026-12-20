@@ -13,19 +13,22 @@ import chaynik.mizu.util.core.synchronized
 class PlayerStateRepository(
 	private val dataStore: DataStore<Preferences>
 ) {
-	private val stateKey = stringPreferencesKey("player_ui_state_key")
+	private val legacyStateKey = stringPreferencesKey("player_ui_state_key")
 
-	suspend fun saveState(stateJson: String) {
+	suspend fun saveState(namespace: String, stateJson: String) {
+		if (namespace.isBlank()) return
 		dataStore.edit { prefs ->
-			prefs[stateKey] = stateJson
+			prefs.remove(legacyStateKey)
+			prefs[stateKey(namespace)] = stateJson
 		}
 	}
 
-	suspend fun loadState(): String? {
-		return dataStore.data.map { prefs ->
-			prefs[stateKey]
-		}.firstOrNull()
+	suspend fun loadState(namespace: String): String? {
+		if (namespace.isBlank()) return null
+		return dataStore.data.map { prefs -> prefs[stateKey(namespace)] }.firstOrNull()
 	}
+
+	private fun stateKey(namespace: String) = stringPreferencesKey("player_ui_state_key:$namespace")
 
 	companion object {
 		const val DATASTORE_FILE_NAME = "playback_session.preferences_pb"

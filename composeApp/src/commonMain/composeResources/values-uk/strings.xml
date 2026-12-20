@@ -520,4 +520,20 @@
 	<string name="title_delete_download">Видалити завантаження?</string>
 	<string name="title_delete_downloaded_album">Видалити завантажений альбом?</string>
 	<string name="info_delete_download_description">Завантажені файли «%1$s» буде видалено з цього пристрою.</string>
+	<string name="notice_cast_queue_locked">Під час трансляції не можна змінювати чергу. Спочатку виберіть «Цей пристрій».</string>
+	<string name="notice_playlist_delete_denied">Сервер не дозволяє видалити цей плейліст.</string>
+	<string name="notice_playback_command_failed">Не вдалося оновити відтворення. Чергу збережено.</string>
+	<string name="title_discord_application_id">Ідентифікатор застосунку Discord</string>
+	<string name="info_discord_application_id">Введіть публічний ідентифікатор застосунку з порталу розробників Discord.</string>
+	<string name="info_login_tagline">Музика з твого сервера</string>
+	<string name="action_login_show_password">Показати пароль</string>
+	<string name="action_login_hide_password">Приховати пароль</string>
+	<string name="action_clear_legacy_downloads">Видалити завантаження, не прив’язані до облікового запису</string>
+	<string name="error_clear_legacy_downloads">Не вдалося видалити завантаження, не прив’язані до облікового запису.</string>
+	<string name="info_clear_legacy_downloads">Видаліть завантаження зі старих версій Mizu, які не вдалося прив’язати до облікового запису. Завантаження, прив’язані до будь-якого облікового запису, буде збережено.</string>
+	<string name="notice_legacy_downloads_cleared">Завантаження, не прив’язані до облікового запису, видалено.</string>
+	<string name="title_discord_presence">Статус прослуховування в Discord</string>
+	<string name="subtitle_discord_presence">Показувати трек і виконавця у профілі Discord, якщо застосунок Discord установлено та в ньому виконано вхід.</string>
+	<string name="info_discord_presence_error">Не вдалося оновити статус у Discord.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence недоступний у цій збірці.</string>
 </resources>

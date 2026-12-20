@@ -3,6 +3,7 @@ package chaynik.mizu.ui.screens.playlist.viewmodels
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,9 +11,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.notice_created_playlist
-import chaynik.mizu.data.database.dao.PlaylistDao
-import chaynik.mizu.data.database.mappers.toDomainModel
-import chaynik.mizu.data.database.mappers.toEntity
+import chaynik.mizu.domain.repositories.DbRepository
 import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.SnackBarManager
 import chaynik.mizu.domain.models.DomainPlaylist
@@ -21,7 +20,7 @@ import chaynik.mizu.ui.core.UiState
 
 class PlaylistCreateDialogViewModel(
 	private val songs: List<DomainSong>,
-	private val playlistDao: PlaylistDao,
+	private val repository: DbRepository,
 	private val sessionManager: SessionManager,
 	private val snackBarManager: SnackBarManager
 ) : ViewModel() {
@@ -34,19 +33,17 @@ class PlaylistCreateDialogViewModel(
 	val name = TextFieldState()
 
 	fun create() {
+		val identity = sessionManager.sessionIdentity.value
+		val playlistName = name.text.toString()
 		viewModelScope.launch {
 			creationState.value = UiState.Loading()
 			try {
-				val playlist = sessionManager.api.createPlaylist(
-					name = name.text.toString(),
-					songIds = songs.map { it.id }
-				)
-				playlistDao.insertPlaylist(playlist.toEntity())
-				val persistedPlaylist = playlistDao.getPlaylistById(playlist.id)?.toDomainModel()
-					?: throw IllegalStateException("Playlist was not persisted after creation")
-				_events.send(Event.Dismiss(persistedPlaylist))
+				val playlist = repository.createPlaylist(identity, playlistName, songs.map { it.id })
+				_events.send(Event.Dismiss(playlist))
 				creationState.value = UiState.Success(null)
 				snackBarManager.notify(Res.string.notice_created_playlist, playlist.name)
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				creationState.value = UiState.Error(e)
 			}

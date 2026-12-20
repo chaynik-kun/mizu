@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,10 +65,11 @@ fun rememberDraggableListState(
 	onMove: (Int, Int) -> Unit
 ): DraggableListState {
 	val scope = rememberCoroutineScope()
+	val currentOnMove = rememberUpdatedState(onMove)
 	val state = remember(lazyListState) {
 		DraggableListState(
 			listState = lazyListState,
-			onMove = onMove,
+			onMove = { from, to -> currentOnMove.value(from, to) },
 			scope = scope
 		)
 	}

@@ -74,7 +74,7 @@ val viewModelModule = module {
 	viewModel { (songs: List<DomainSong>) ->
 		PlaylistCreateDialogViewModel(
 			songs = songs,
-			playlistDao = get(),
+			repository = get(),
 			sessionManager = get(),
 			snackBarManager = get()
 		)

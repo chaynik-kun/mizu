@@ -2,18 +2,18 @@ package chaynik.mizu.shared
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import chaynik.mizu.domain.manager.ConnectivityManager
 import chaynik.mizu.domain.manager.DownloadManager
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.SessionIdentity
 import chaynik.mizu.domain.models.DomainExplicitStatus
 import chaynik.mizu.domain.models.DomainRadio
 import chaynik.mizu.domain.models.DomainSong
@@ -22,7 +22,6 @@ import chaynik.mizu.domain.models.settings.ExplicitContentPlayback
 import chaynik.mizu.domain.repositories.PlayerStateRepository
 import chaynik.mizu.ui.core.PlayerUiState
 import chaynik.mizu.util.core.Logger
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration
 
 internal enum class PreviousPlaybackAction { PreviousItem, RestartCurrent }
@@ -52,10 +51,16 @@ abstract class MediaPlayerViewModel(
 			&& preferenceManager.explicitContentPlayback != ExplicitContentPlayback.Allowed
 	}
 
-	init {
+	protected fun startPlaybackPersistence(sessionIdentity: StateFlow<SessionIdentity>) {
 		viewModelScope.launch {
-			restoreState()
-			observeAndSaveState()
+			sessionIdentity.collectLatest { identity ->
+				val namespace = identity.namespace
+				if (namespace.isEmpty()) return@collectLatest
+				restoreState(identity, sessionIdentity)
+				checkpointPlaybackState(uiState, PlayerUiState::checkpointStructure) { state ->
+					if (sessionIdentity.value == identity) saveStateInternal(namespace, state)
+				}
+			}
 		}
 	}
 
@@ -65,7 +70,7 @@ abstract class MediaPlayerViewModel(
 	abstract fun removeFromQueue(index: Int)
 	abstract fun moveQueueItem(fromIndex: Int, toIndex: Int)
 	abstract fun clearQueue()
-	abstract fun playAt(index: Int)
+	abstract fun playAt(index: Int, autoPlay: Boolean = true)
 	abstract fun playNextSingle(song: DomainSong)
 	abstract fun playNext(collection: DomainSongCollection)
 	abstract fun playRadio(radio: DomainRadio)
@@ -81,19 +86,19 @@ abstract class MediaPlayerViewModel(
 	abstract fun shufflePlay(collection: DomainSongCollection)
 	abstract fun setPlaybackSpeed(value: Float)
 
-	fun playNow(song: DomainSong) {
+	open fun playNow(song: DomainSong) {
 		clearQueue()
 		addToQueueSingle(song, notify = false)
 		playAt(0)
 	}
 
-	fun playNow(collection: DomainSongCollection, startIndex: Int = 0) {
+	open fun playNow(collection: DomainSongCollection, startIndex: Int = 0) {
 		clearQueue()
 		addToQueue(collection, notify = false)
 		playAt(startIndex)
 	}
 
-	fun playNow(songs: List<DomainSong>, startIndex: Int = 0) {
+	open fun playNow(songs: List<DomainSong>, startIndex: Int = 0) {
 		clearQueue()
 		addToQueue(songs, notify = false)
 		playAt(startIndex)
@@ -107,59 +112,41 @@ abstract class MediaPlayerViewModel(
 		}
 	}
 
-	abstract fun syncPlayerWithState(state: PlayerUiState)
+	protected abstract suspend fun syncPlayerWithState(identity: SessionIdentity, state: PlayerUiState)
 
-	private suspend fun restoreState() {
-		val savedJson = stateRepository.loadState()
-		if (!savedJson.isNullOrBlank()) {
-			try {
-				val restoredState = Json.decodeFromJsonElement<PlayerUiState>(
-					Json.parseToJsonElement(savedJson)
-				)
-				val stateToApply = restoredState.copy(isPaused = true, isLoading = false)
-
-				_uiState.value = stateToApply
-
-				syncPlayerWithState(stateToApply)
-
-			} catch (e: Exception) {
-				Logger.e("MediaPlayerViewModel", "Failed to restore state!", e)
-				_uiState.value = PlayerUiState()
-			}
+	private suspend fun restoreState(identity: SessionIdentity, sessionIdentity: StateFlow<SessionIdentity>) {
+		try {
+			val savedJson = stateRepository.loadState(identity.namespace)?.takeIf { it.isNotBlank() } ?: return
+			if (sessionIdentity.value != identity || _uiState.value.queue.isNotEmpty()) return
+			val restoredState = Json.decodeFromJsonElement<PlayerUiState>(Json.parseToJsonElement(savedJson))
+			val stateToApply = restoredState.copy(isPaused = true, isLoading = false)
+			syncPlayerWithState(identity, stateToApply)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (error: Exception) {
+			Logger.e("MediaPlayerViewModel", "Failed to restore state", error)
 		}
 	}
 
-	@OptIn(FlowPreview::class)
-	private fun observeAndSaveState() {
-		viewModelScope.launch {
-			uiState
-				.distinctUntilChanged { old, new ->
-					old.currentIndex == new.currentIndex &&
-						old.queue == new.queue &&
-						old.isPaused == new.isPaused &&
-						old.repeatMode == new.repeatMode &&
-						old.isShuffleEnabled == new.isShuffleEnabled
-				}
-				.collect { state ->
-					saveStateInternal(state)
-				}
-		}
-
-		viewModelScope.launch {
-			uiState
-				.debounce(2.seconds)
-				.collect { state ->
-					saveStateInternal(state)
-				}
-		}
-	}
-
-	private suspend fun saveStateInternal(state: PlayerUiState) {
+	private suspend fun saveStateInternal(namespace: String, state: PlayerUiState) {
 		try {
 			val jsonString = Json.encodeToString(state)
-			stateRepository.saveState(jsonString)
-		} catch (e: Exception) {
-			Logger.e("MediaPlayerViewModel", "Failed to save state!", e)
+			stateRepository.saveState(namespace, jsonString)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (error: Exception) {
+			Logger.e("MediaPlayerViewModel", "Failed to save state", error)
 		}
 	}
 }
+
+private data class PlaybackStructure(
+	val queue: List<DomainSong>,
+	val index: Int,
+	val paused: Boolean,
+	val repeat: Int,
+	val shuffle: Boolean,
+	val speed: Float,
+)
+
+private fun PlayerUiState.checkpointStructure() = PlaybackStructure(queue, currentIndex, isPaused, repeatMode, isShuffleEnabled, playbackSpeed)

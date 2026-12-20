@@ -1,11 +1,15 @@
 package chaynik.mizu.domain.manager
 
+import chaynik.mizu.domain.server.MusicServerApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -15,8 +19,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.info_status_idle
+import mizu.composeapp.generated.resources.notice_playlist_delete_denied
 import org.jetbrains.compose.resources.StringResource
-import chaynik.mizu.data.database.dao.AlbumDao
 import chaynik.mizu.data.database.dao.SyncActionDao
 import chaynik.mizu.data.database.entities.SyncActionEntity
 import chaynik.mizu.data.database.entities.SyncActionType
@@ -36,10 +40,10 @@ data class SyncState(
 class SyncManager(
 	private val repository: DbRepository,
 	private val syncDao: SyncActionDao,
-	private val albumDao: AlbumDao,
 	private val connectivityManager: ConnectivityManager,
 	private val sessionManager: SessionManager,
-	private val preferenceManager: PreferenceManager
+	private val preferenceManager: PreferenceManager,
+	private val snackBarManager: SnackBarManager,
 ) {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private var syncJob: Job? = null
@@ -50,121 +54,109 @@ class SyncManager(
 	val syncState: StateFlow<SyncState>
 		field = MutableStateFlow(SyncState())
 
-	init {
-		scope.launch {
-			connectivityManager.isOnline.collect { isOnline ->
-				if (!syncMutex.isLocked && isOnline) {
-					syncMutex.withLock { processQueue() }
-				}
-			}
-		}
-	}
+	internal val hasSyncedLibrary: Boolean get() = preferenceManager.lastFullSyncTime > 0L
 
 	fun startPeriodicSync() {
-		Logger.i("SyncManager", "Starting periodic sync cycle.")
 		if (syncJob?.isActive == true) return
-
-		scope.launch {
-			if (albumDao.getAlbumCount() == 0
-				|| preferenceManager.lastFullSyncTime <= 0L
-			) {
-				Logger.i("SyncManager", "Syncing now because we haven't synced before")
-				runSyncCycle()
-			}
-		}
-
 		syncJob = scope.launch {
-			while (isActive) {
-				runSyncCycle()
-				delay(15.minutes)
+			combine(sessionManager.sessionIdentity, connectivityManager.isOnline) { session, online ->
+				session.takeIf { online && it.namespace.isNotEmpty() }
+			}.collectLatest { session ->
+				if (session == null) return@collectLatest
+				while (isActive) {
+					try { runSyncCycle(session) } catch (e: CancellationException) {
+						if (!isActive) throw e
+					} catch (e: Exception) {
+						Logger.e("SyncManager", "Periodic sync failed", e)
+					}
+					delay(15.minutes)
+				}
 			}
 		}
 	}
 
 	fun triggerManualSync() {
-		scope.launch {
-			preferenceManager.lastFullSyncTime = 0
-			runSyncCycle()
+		val session = sessionManager.sessionIdentity.value
+		if (session.namespace.isEmpty()) return
+		scope.launch { runSyncCycle(session, force = true) }
+	}
+
+	suspend fun rebuildLibrary(): Result<Unit> {
+		val session = sessionManager.sessionIdentity.value
+		return runSyncCycle(session, force = true)
+	}
+
+	internal fun enqueueAction(actionType: SyncActionType, itemId: String, session: SessionIdentity) {
+		if (session.namespace.isEmpty()) return
+		scope.launch { applyLocalAction(actionType, itemId, session) {} }
+	}
+
+	internal suspend fun applyLocalAction(
+		actionType: SyncActionType,
+		itemId: String,
+		session: SessionIdentity = sessionManager.sessionIdentity.value,
+		change: suspend () -> Unit
+	) {
+		sessionManager.withSession(session) {
+			repository.saveLocalAction(SyncActionEntity(actionType = actionType, itemId = itemId), change)
 		}
-	}
-
-	fun stopPeriodicSync() {
-		syncJob?.cancel()
-		syncState.value = SyncState(isSyncing = false)
-	}
-
-	fun enqueueAction(actionType: SyncActionType, itemId: String) {
-		scope.launch {
-			syncDao.enqueue(SyncActionEntity(actionType = actionType, itemId = itemId))
-			if (!syncMutex.isLocked) {
-				syncMutex.withLock { processQueue() }
-			}
-		}
-	}
-
-	private suspend fun runSyncCycle() {
-		syncMutex.withLock {
-			processQueue()
-
-			val currentTime = Clock.System.now()
-			if (currentTime - Instant.fromEpochMilliseconds(preferenceManager.lastFullSyncTime) > fullSyncThreshold) {
-				Logger.i("SyncManager", "Starting full library pull...")
-
-				syncState.update {
-					it.copy(isSyncing = true)
-				}
-
-				val result = repository.syncEverything { progress, message ->
-					syncState.update {
-						it.copy(isSyncing = true, progress = progress, message = message)
-					}
-				}
-
-				if (result.isSuccess) {
-					preferenceManager.lastFullSyncTime = currentTime.toEpochMilliseconds()
-					Logger.i("SyncManager", "Full library sync complete.")
-				}
-
-				syncState.update {
-					it.copy(isSyncing = false, message = Res.string.info_status_idle)
-				}
-			}
-		}
-	}
-
-	private suspend fun processQueue() {
-		val actions = syncDao.getPendingActions()
-		if (actions.isEmpty()) return
-
-		for (action in actions) {
+		if (connectivityManager.isOnline.value) scope.launch {
 			try {
-				when (action.actionType) {
-					SyncActionType.STAR -> sessionManager.api.star(action.itemId)
-					SyncActionType.UNSTAR -> sessionManager.api.unstar(action.itemId)
-					SyncActionType.DELETE_PLAYLIST -> sessionManager.api.deletePlaylist(action.itemId)
-					SyncActionType.SCROBBLE -> sessionManager.api.scrobble(
-						action.itemId,
-						submission = true
-					)
-
-					SyncActionType.STAR_0 -> sessionManager.api.setRating(action.itemId, 0)
-					SyncActionType.STAR_1 -> sessionManager.api.setRating(action.itemId, 1)
-					SyncActionType.STAR_2 -> sessionManager.api.setRating(action.itemId, 2)
-					SyncActionType.STAR_3 -> sessionManager.api.setRating(action.itemId, 3)
-					SyncActionType.STAR_4 -> sessionManager.api.setRating(action.itemId, 4)
-					SyncActionType.STAR_5 -> sessionManager.api.setRating(action.itemId, 5)
-				}
-
-				syncDao.removeAction(action.id)
-				Logger.i(
-					"SyncManager",
-					"Successfully synced ${action.actionType} for ${action.itemId}"
-				)
-
+				sessionManager.withSession(session) { api -> syncMutex.withLock { processQueue(api) } }
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
-				Logger.e("SyncManager", "Network failed. Action left in queue.", e)
-				break
+				Logger.e("SyncManager", "Could not process the sync queue", e)
 			}
 		}
 	}
+
+	internal suspend fun syncAfterLogin(session: SessionIdentity, onProgress: (Float, StringResource) -> Unit): Result<Unit> =
+		runSyncCycle(session, force = true, onProgress = onProgress)
+
+	private suspend fun runSyncCycle(
+		session: SessionIdentity,
+		force: Boolean = false,
+		onProgress: ((Float, StringResource) -> Unit)? = null
+	): Result<Unit> =
+		sessionManager.withSession(session) { api ->
+			syncMutex.withLock {
+				if (!force && onProgress == null && (!connectivityManager.isOnline.value || !hasSyncedLibrary)) {
+					return@withLock Result.success(Unit)
+				}
+				processQueue(api)
+				val now = Clock.System.now()
+				if (!force && hasSyncedLibrary &&
+					now - Instant.fromEpochMilliseconds(preferenceManager.lastFullSyncTime) <= fullSyncThreshold
+				) {
+					return@withLock Result.success(Unit)
+				}
+				syncState.value = SyncState(isSyncing = true)
+				try {
+					repository.syncEverything(session) { progress, message ->
+						syncState.update { it.copy(progress = progress, message = message) }
+						onProgress?.invoke(progress, message)
+					}.onSuccess { preferenceManager.lastFullSyncTime = now.toEpochMilliseconds() }
+						.onFailure { Logger.e("SyncManager", "Could not refresh library", it) }
+				} finally {
+					syncState.value = SyncState()
+				}
+			}
+		}
+
+	private suspend fun processQueue(api: MusicServerApi) = repository.withPullLock {
+		val deferred = drainSyncQueue(syncDao, api, repository::acknowledgePlaylistDeletion) {
+			snackBarManager.notify(Res.string.notice_playlist_delete_denied)
+		}
+		if (deferred != null) Logger.e("SyncManager", "Action left in queue", deferred)
+	}
+}
+internal fun ratingAction(rating: Int): SyncActionType = when (rating) {
+	0 -> SyncActionType.STAR_0
+	1 -> SyncActionType.STAR_1
+	2 -> SyncActionType.STAR_2
+	3 -> SyncActionType.STAR_3
+	4 -> SyncActionType.STAR_4
+	5 -> SyncActionType.STAR_5
+	else -> throw IllegalArgumentException("Rating must be between 0 and 5")
 }

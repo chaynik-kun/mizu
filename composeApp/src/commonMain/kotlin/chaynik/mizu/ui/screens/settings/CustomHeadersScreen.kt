@@ -52,12 +52,15 @@ private data class Header(
 )
 
 @Composable
-fun SettingsCustomHeadersScreen() {
-	val sessionManager = koinInject<SessionManager>()
+fun SettingsCustomHeadersScreen(loginAccount: String? = null) {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val sessions = koinInject<SessionManager>()
+	val account = loginAccount ?: sessions.activeHeaderAccount() ?: return
 
-	val headers = remember {
-		preferenceManager.customHeaders.lines()
+	val headers = remember(account) {
+		val raw = if (loginAccount != null) preferenceManager.headersForLogin(account)
+			else preferenceManager.rawHeadersForAccount(account)
+		raw.lines()
 			.filter { it.contains(":") }
 			.map {
 				val parts = it.split(":", limit = 2)
@@ -69,10 +72,10 @@ fun SettingsCustomHeadersScreen() {
 	val hiddenHeaders = remember { mutableStateSetOf<Long>() }
 
 	fun updateSettings() {
-		preferenceManager.customHeaders = headers
-			.filter { !hiddenHeaders.contains(it.id) }
+		val raw = headers.filter { !hiddenHeaders.contains(it.id) }
 			.joinToString("\n") { "${it.key}:${it.value}" }
-		sessionManager.refreshClient()
+		if (loginAccount != null) preferenceManager.updateLoginHeaders(account, raw)
+		else preferenceManager.updateCustomHeaders(account, raw)
 	}
 
 	Scaffold(

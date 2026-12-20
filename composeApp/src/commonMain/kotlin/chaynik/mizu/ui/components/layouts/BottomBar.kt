@@ -85,6 +85,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import chaynik.mizu.LocalNavStack
 import chaynik.mizu.LocalPlatformContext
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.models.settings.NavbarConfig
 import chaynik.mizu.domain.models.settings.NavbarTab
 import chaynik.mizu.domain.models.settings.NavigationBarLabelVisibility
@@ -500,8 +501,9 @@ fun BottomBar(
 	val backStack = LocalNavStack.current
 	val platformContext = LocalPlatformContext.current
 	val state by viewModel.state.collectAsState()
+	val supportsRadio = koinInject<SessionManager>().serverType.supportsRadio
 	val tabs = ((state as? UiState.Success)?.data ?: NavbarConfig.default)
-		.tabs.filter { tab -> tab.visible }
+		.tabs.filter { tab -> tab.visible && (supportsRadio || tab.id != NavbarTab.Id.RADIOS) }
 	val preferenceManager = koinInject<PreferenceManager>()
 	val haptics = LocalHapticFeedback.current
 

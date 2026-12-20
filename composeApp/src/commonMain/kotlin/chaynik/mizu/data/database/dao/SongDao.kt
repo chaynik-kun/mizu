@@ -1,5 +1,6 @@
 package chaynik.mizu.data.database.dao
 
+import kotlin.time.Instant
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -51,6 +52,9 @@ interface SongDao {
 	@Query("SELECT userRating FROM SongEntity WHERE songId = :songId")
 	suspend fun getSongRating(songId: String): Int?
 
+	@Query("SELECT starredAt FROM SongEntity WHERE songId = :id")
+	suspend fun getStarredAt(id: String): Instant?
+
 	@Query("DELETE FROM SongEntity")
 	suspend fun clearAllSongs()
 
@@ -66,13 +70,16 @@ interface SongDao {
 	@Query("SELECT * FROM SongEntity WHERE title LIKE '%' || :query || '%' COLLATE NOCASE ORDER BY title COLLATE NOCASE LIMIT :limit")
 	suspend fun searchSongs(query: String, limit: Int): List<SongEntity>
 
+	@Query("UPDATE SongEntity SET belongsToAlbumId = NULL WHERE songId = :songId AND belongsToAlbumId = :albumId")
+	suspend fun detachSongFromAlbum(songId: String, albumId: String)
+
 	@Transaction
 	suspend fun updateSongsByAlbumId(albumId: String, remoteSongs: List<SongEntity>) {
 		val remoteIds = remoteSongs.map { it.songId }.toSet()
 		getSongsByAlbumId(albumId).forEach { localSong ->
 			if (localSong.songId !in remoteIds) {
 				Logger.w("SongDao", "song ${localSong.songId} no longer belongs to album $albumId")
-				deleteSong(localSong.songId)
+				detachSongFromAlbum(localSong.songId, albumId)
 			}
 		}
 		insertSongs(remoteSongs)
@@ -99,4 +106,10 @@ interface SongDao {
 			}
 		}
 	}
+
+	@Query("UPDATE SongEntity SET starredAt = :starredAt WHERE songId = :id")
+	suspend fun setStarredAt(id: String, starredAt: Instant?)
+
+	@Query("UPDATE SongEntity SET userRating = :rating WHERE songId = :id")
+	suspend fun setRating(id: String, rating: Int)
 }

@@ -31,7 +31,9 @@ import mizu.composeapp.generated.resources.action_share
 import mizu.composeapp.generated.resources.info_click_to_retry
 import mizu.composeapp.generated.resources.info_download_failed
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import chaynik.mizu.data.database.entities.DownloadStatus
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.icons.Icons
 import chaynik.mizu.icons.outlined.Close
 import chaynik.mizu.icons.outlined.Delete
@@ -59,6 +61,7 @@ internal fun rememberQuickActions(
 	downloadEnabled: Boolean = true,
 	onDismissRequest: () -> Unit
 ): List<QuickAction> {
+	val supportsSharing = koinInject<SessionManager>().serverType.supportsSharing
 	val shareLabel = stringResource(Res.string.action_share)
 	val downloadLabel = stringResource(Res.string.action_download)
 	val deleteDownloadLabel = stringResource(Res.string.action_delete_download)
@@ -67,7 +70,7 @@ internal fun rememberQuickActions(
 	val retryLabel = stringResource(Res.string.info_click_to_retry)
 
 	return buildList {
-		if (onShare != null) {
+		if (supportsSharing && onShare != null) {
 			add(
 				QuickAction(Icons.Outlined.Share, shareLabel) {
 					onShare()

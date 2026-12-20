@@ -36,7 +36,7 @@ import chaynik.mizu.ui.components.common.ErrorBox
 import chaynik.mizu.ui.components.common.KeepScreenOn
 import chaynik.mizu.ui.components.layouts.SheetScaffold
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.navigation.Screen
 import chaynik.mizu.ui.screens.lyrics.components.LyricsScreenContent
 import chaynik.mizu.ui.screens.lyrics.components.LyricsScreenLoadingView
@@ -57,7 +57,7 @@ fun LyricsScreen(
 	val playerState by player.uiState.collectAsStateWithLifecycle()
 
 	val viewModel = koinViewModel<LyricsScreenViewModel>(
-		viewModelStoreOwner = koinInject<PersistentViewModelStoreOwner>()
+		viewModelStoreOwner = LocalPersistentViewModelStoreOwner.current
 	)
 	LaunchedEffect(song?.id) { viewModel.loadLyrics(song) }
 	val lyricsLoadState by viewModel.lyricsState.collectAsStateWithLifecycle()

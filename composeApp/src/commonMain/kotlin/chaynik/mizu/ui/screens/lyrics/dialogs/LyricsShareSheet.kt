@@ -74,6 +74,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import chaynik.mizu.LocalSnackBarState
 import chaynik.mizu.domain.manager.SessionManager
+import chaynik.mizu.util.ui.artwork
+import chaynik.mizu.util.ui.rememberArtwork
 import chaynik.mizu.domain.manager.ShareManager
 import chaynik.mizu.domain.models.DomainSong
 import chaynik.mizu.icons.Icons
@@ -108,11 +110,10 @@ fun LyricsShareSheet(
 
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val sessionManager = koinInject<SessionManager>()
-	val model = remember(song.coverArtId) {
+	val artwork = sessionManager.rememberArtwork(song.coverArtId)
+	val model = remember(artwork) {
 		ImageRequest.Builder(coilPlatformContext)
-			.data(song.coverArtId?.let { sessionManager.getCoverArtUrl(it) })
-			.memoryCacheKey(song.coverArtId)
-			.diskCacheKey(song.coverArtId)
+			.artwork(artwork)
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()

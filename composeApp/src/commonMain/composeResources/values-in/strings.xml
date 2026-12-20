@@ -502,4 +502,20 @@
 	<string name="title_delete_download">Hapus unduhan?</string>
 	<string name="title_delete_downloaded_album">Hapus album yang diunduh?</string>
 	<string name="info_delete_download_description">File unduhan \"%1$s\" akan dihapus dari perangkat ini.</string>
+	<string name="notice_cast_queue_locked">Antrean tidak dapat diubah saat musik diputar di perangkat lain. Pilih “Perangkat ini” terlebih dahulu.</string>
+	<string name="notice_playlist_delete_denied">Server tidak mengizinkan penghapusan daftar putar ini.</string>
+	<string name="notice_playback_command_failed">Pemutaran tidak dapat diperbarui. Antrean Anda tetap tersimpan.</string>
+	<string name="title_discord_application_id">ID Aplikasi Discord</string>
+	<string name="info_discord_application_id">Masukkan ID aplikasi publik dari Discord Developer Portal.</string>
+	<string name="info_login_tagline">Musik dari server Anda</string>
+	<string name="action_login_show_password">Tampilkan kata sandi</string>
+	<string name="action_login_hide_password">Sembunyikan kata sandi</string>
+	<string name="action_clear_legacy_downloads">Hapus unduhan yang tidak tertaut</string>
+	<string name="error_clear_legacy_downloads">Unduhan yang tidak tertaut tidak dapat dihapus.</string>
+	<string name="info_clear_legacy_downloads">Hapus unduhan dari versi lama Mizu yang tidak dapat ditautkan ke akun. Unduhan yang tertaut ke akun mana pun akan tetap disimpan.</string>
+	<string name="notice_legacy_downloads_cleared">Unduhan yang tidak tertaut telah dihapus.</string>
+	<string name="title_discord_presence">Aktivitas mendengarkan di Discord</string>
+	<string name="subtitle_discord_presence">Tampilkan lagu dan artis di profil Discord Anda jika aplikasi Discord terpasang dan Anda sudah masuk di aplikasi tersebut.</string>
+	<string name="info_discord_presence_error">Aktivitas Anda di Discord tidak dapat diperbarui.</string>
+	<string name="info_discord_presence_unavailable">Discord Rich Presence tidak tersedia dalam build ini.</string>
 </resources>

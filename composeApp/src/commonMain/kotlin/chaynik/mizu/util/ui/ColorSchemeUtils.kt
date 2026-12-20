@@ -34,25 +34,20 @@ fun rememberColorSchemeFromCoverArt(
 	preserveSeedHue: Boolean = false
 ): ColorScheme {
 	val sessionManager = koinInject<SessionManager>()
-	val coverArtUri = remember(coverArtId) {
-		coverArtId?.let { sessionManager.getCoverArtUrl(it) }
-	}
-
+	val artwork = sessionManager.rememberArtwork(coverArtId)
 	val coilPlatformContext = LocalCoilPlatformContext.current
 	val loader = SingletonImageLoader.get(coilPlatformContext)
-	val model = remember(coverArtUri) {
+	val model = remember(artwork) {
 		ImageRequest.Builder(coilPlatformContext)
-			.data(coverArtUri)
+			.artwork(artwork, "#palette-128")
 			// Palette extraction needs representative colours, not a full-resolution bitmap.
 			.size(128, 128)
-			.memoryCacheKey(coverArtId?.let { "$it#palette-128" })
-			.diskCacheKey(coverArtId)
 			.diskCachePolicy(CachePolicy.ENABLED)
 			.memoryCachePolicy(CachePolicy.ENABLED)
 			.build()
 	}
 	val dominantColorState = rememberDominantColorState(cacheSize = 4)
-	var hasCoverColor by remember(coverArtId) { mutableStateOf(false) }
+	var hasCoverColor by remember(artwork) { mutableStateOf(false) }
 
 	LaunchedEffect(model) {
 		val result = loader.execute(model)
@@ -68,7 +63,7 @@ fun rememberColorSchemeFromCoverArt(
 
 	val preferenceManager = koinInject<PreferenceManager>()
 	val inDarkTheme = isSystemInDarkTheme()
-	val isDark = remember(forceDark, preferenceManager.themeMode) {
+	val isDark = remember(forceDark, preferenceManager.themeMode, inDarkTheme) {
 		forceDark || when (preferenceManager.themeMode) {
 			ThemeMode.System -> inDarkTheme
 			ThemeMode.Dark -> true

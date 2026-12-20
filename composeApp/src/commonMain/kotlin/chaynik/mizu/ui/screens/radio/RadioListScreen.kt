@@ -53,7 +53,7 @@ import chaynik.mizu.ui.components.layouts.RootBottomBar
 import chaynik.mizu.ui.components.layouts.RootTopBar
 import chaynik.mizu.ui.components.snackbars.ErrorSnackBar
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.screens.radio.components.radioListScreenContent
 import chaynik.mizu.ui.screens.radio.dialogs.RadioCreateDialog
 import chaynik.mizu.ui.screens.radio.viewmodels.RadioListViewModel
@@ -69,7 +69,7 @@ fun RadioListScreen(
 		viewModelStoreOwner = if (nested) {
 			LocalViewModelStoreOwner.current!!
 		} else {
-			koinInject<PersistentViewModelStoreOwner>()
+			LocalPersistentViewModelStoreOwner.current
 		}
 	)
 	val player = koinInject<MediaPlayerViewModel>()

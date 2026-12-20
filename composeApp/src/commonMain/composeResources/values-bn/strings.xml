@@ -503,4 +503,20 @@
 	<string name="title_delete_download">ডাউনলোড মুছবেন?</string>
 	<string name="title_delete_downloaded_album">ডাউনলোড করা অ্যালবাম মুছবেন?</string>
 	<string name="info_delete_download_description">\"%1$s\"-এর ডাউনলোড করা ফাইলগুলো এই ডিভাইস থেকে সরিয়ে ফেলা হবে।</string>
+	<string name="notice_cast_queue_locked">কাস্ট করার সময় সারি পরিবর্তন করা যায় না। আগে এই ডিভাইসে সুইচ করুন।</string>
+	<string name="notice_playlist_delete_denied">সার্ভার এই প্লেলিস্টটি মুছতে দেয় না।</string>
+	<string name="notice_playback_command_failed">প্লেব্যাক আপডেট করা যায়নি। আপনার সারি রাখা হয়েছে।</string>
+	<string name="title_discord_application_id">Discord অ্যাপ্লিকেশন আইডি</string>
+	<string name="info_discord_application_id">Discord ডেভেলপার পোর্টাল থেকে সর্বজনীন অ্যাপ্লিকেশন আইডি লিখুন।</string>
+	<string name="info_login_tagline">আপনার সার্ভার থেকে সংগীত</string>
+	<string name="action_login_show_password">পাসওয়ার্ড দেখান</string>
+	<string name="action_login_hide_password">পাসওয়ার্ড লুকান</string>
+	<string name="action_clear_legacy_downloads">অ্যাকাউন্টের সঙ্গে যুক্ত নয় এমন ডাউনলোড মুছুন</string>
+	<string name="error_clear_legacy_downloads">অ্যাকাউন্টের সঙ্গে যুক্ত নয় এমন ডাউনলোড মোছা যায়নি।</string>
+	<string name="info_clear_legacy_downloads">Mizu-এর পুরোনো সংস্করণে করা যেসব ডাউনলোড কোনো অ্যাকাউন্টের সঙ্গে যুক্ত করা যায়নি, সেগুলো মুছুন। কোনো অ্যাকাউন্টের সঙ্গে যুক্ত ডাউনলোডগুলো রাখা হবে।</string>
+	<string name="notice_legacy_downloads_cleared">অ্যাকাউন্টের সঙ্গে যুক্ত নয় এমন ডাউনলোড মুছে ফেলা হয়েছে।</string>
+	<string name="title_discord_presence">Discord-এ শোনার স্ট্যাটাস</string>
+	<string name="subtitle_discord_presence">Discord অ্যাপ ইনস্টল করা থাকলে এবং তাতে লগইন করে থাকলে আপনার Discord প্রোফাইলে ট্র্যাক ও শিল্পীর নাম দেখান।</string>
+	<string name="info_discord_presence_error">Discord-এ আপনার অ্যাক্টিভিটি আপডেট করা যায়নি।</string>
+	<string name="info_discord_presence_unavailable">এই বিল্ডে Discord Rich Presence উপলভ্য নয়।</string>
 </resources>

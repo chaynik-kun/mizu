@@ -1,367 +1,308 @@
 package chaynik.mizu.domain.repositories
 
-import androidx.room3.concurrent.AtomicInt
+import androidx.room3.withWriteTransaction
+import chaynik.mizu.data.database.CacheDatabase
+import chaynik.mizu.data.database.entities.AlbumEntity
+import chaynik.mizu.data.database.entities.ArtistEntity
+import chaynik.mizu.data.database.entities.SongEntity
+import chaynik.mizu.data.database.entities.SyncActionEntity
+import chaynik.mizu.data.database.mappers.toDomainModel
+import chaynik.mizu.data.database.mappers.toEntity
+import chaynik.mizu.domain.manager.SessionIdentity
+import chaynik.mizu.domain.manager.SessionManager
+import chaynik.mizu.domain.models.DomainArtist
+import chaynik.mizu.domain.models.DomainPlaylist
+import chaynik.mizu.domain.server.MusicServerApi
+import dev.zt64.subsonic.api.model.Album
+import dev.zt64.subsonic.api.model.AlbumListType
+import dev.zt64.subsonic.api.model.Playlist
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.info_syncing
 import mizu.composeapp.generated.resources.info_syncing_albums
-import mizu.composeapp.generated.resources.info_syncing_artists
 import mizu.composeapp.generated.resources.info_syncing_finished
-import mizu.composeapp.generated.resources.info_syncing_genres
 import mizu.composeapp.generated.resources.info_syncing_playlists
-import mizu.composeapp.generated.resources.info_syncing_radios
-import mizu.composeapp.generated.resources.info_syncing_saved
 import org.jetbrains.compose.resources.StringResource
-import chaynik.mizu.data.database.dao.AlbumDao
-import chaynik.mizu.data.database.dao.ArtistDao
-import chaynik.mizu.data.database.dao.GenreDao
-import chaynik.mizu.data.database.dao.LyricDao
-import chaynik.mizu.data.database.dao.PlaylistDao
-import chaynik.mizu.data.database.dao.RadioDao
-import chaynik.mizu.data.database.dao.SongDao
-import chaynik.mizu.data.database.dao.SyncActionDao
-import chaynik.mizu.data.database.entities.AlbumEntity
-import chaynik.mizu.data.database.entities.PlaylistEntity
-import chaynik.mizu.data.database.entities.PlaylistSongCrossRef
-import chaynik.mizu.data.database.entities.SongEntity
-import chaynik.mizu.data.database.mappers.toDomainModel
-import chaynik.mizu.data.database.mappers.toEntity
-import chaynik.mizu.domain.manager.SessionManager
-import chaynik.mizu.domain.models.DomainArtist
-import chaynik.mizu.util.core.Logger
-import kotlin.coroutines.cancellation.CancellationException
-import dev.zt64.subsonic.api.model.Album as ApiAlbum
-import dev.zt64.subsonic.api.model.AlbumListType as ApiAlbumListType
 
-class DbRepository(
-	private val albumDao: AlbumDao,
-	private val playlistDao: PlaylistDao,
-	private val songDao: SongDao,
-	private val genreDao: GenreDao,
-	private val artistDao: ArtistDao,
-	private val radioDao: RadioDao,
-	private val lyricDao: LyricDao,
-	private val syncDao: SyncActionDao,
-	private val sessionManager: SessionManager
-) {
-	private val concurrentRequestLimit = Semaphore(8)
+class DbRepository(private val db: CacheDatabase, private val sessionManager: SessionManager) {
+	private val albumDao = db.albumDao()
+	private val playlistDao = db.playlistDao()
+	private val songDao = db.songDao()
+	private val genreDao = db.genreDao()
+	private val artistDao = db.artistDao()
+	private val radioDao = db.radioDao()
+	private val refreshLock = Mutex()
 
-	private val dbChunkSize = 500 // should be enough
-
-	private suspend fun <T> runDbOp(block: suspend () -> T): Result<T> =
-		withContext(Dispatchers.IO) {
-			try {
-				Result.success(block())
-			} catch (e: Exception) {
-				if (e is CancellationException) throw e
-				Result.failure(e)
-			}
-		}
-
-	suspend fun removeEverything(): Result<Unit> = runDbOp {
-		albumDao.clearAllAlbums()
-		playlistDao.clearAllPlaylists()
-		songDao.clearAllSongs()
-		genreDao.clearAllGenres()
-		artistDao.clearAllArtists()
-		radioDao.clearAllRadios()
-		lyricDao.clearAllLyrics()
-		syncDao.clearAllActions()
-		Logger.i("DbRepository", "Database wiped completely.")
-	}
-
-	suspend fun syncEverything(
-		onProgress: (Float, StringResource) -> Unit = { _, _ -> }
-	): Result<Unit> = runDbOp {
-		val progressCallback = { progress: Float, message: StringResource ->
-			Logger.i("DbRepository", "$progress $message")
-			onProgress(progress, message)
-		}
-
-		progressCallback(0.0f, Res.string.info_syncing)
-
-		progressCallback(0.01f, Res.string.info_syncing_genres)
-		syncGenres().getOrThrow()
-
-		progressCallback(0.02f, Res.string.info_syncing_radios)
-		syncRadios().getOrThrow()
-
-		progressCallback(0.04f, Res.string.info_syncing_artists)
-		syncArtists().getOrThrow()
-
-		progressCallback(0.07f, Res.string.info_syncing_playlists)
-		val playlists = syncPlaylists().getOrThrow()
-
-		val validAlbumIds = mutableSetOf<String>()
-		val validSongIds = mutableSetOf<String>()
-
-		val libraryResult = syncLibrarySongs { localProgress, message ->
-			val globalProgress = 0.10f + (localProgress * 0.65f)
-			progressCallback(globalProgress, message)
-		}.getOrThrow()
-
-		validAlbumIds.addAll(libraryResult.first)
-		validSongIds.addAll(libraryResult.second)
-
-		val totalPlaylists = playlists.size
-		if (totalPlaylists > 0) {
-			val completedPlaylists = AtomicInt(0)
-
-			val playlistSongIds = coroutineScope {
-				playlists.map { playlist ->
-					async {
-						concurrentRequestLimit.withPermit {
-							val playlistSongIds = syncPlaylistSongs(playlist.playlistId).getOrThrow()
-							val done = completedPlaylists.incrementAndGet()
-							val globalProgress = 0.75f + (0.25f * (done.toFloat() / totalPlaylists))
-							progressCallback(globalProgress, Res.string.info_syncing_playlists)
-							playlistSongIds
-						}
-					}
-				}.awaitAll()
-			}
-			validSongIds.addAll(playlistSongIds.flatten())
-		}
-
-		albumDao.deleteObsoleteAlbums(validAlbumIds)
-		songDao.deleteObsoleteSongs(validSongIds)
-
-		progressCallback(1.0f, Res.string.info_syncing_finished)
-	}
-
-	suspend fun syncLibrarySongs(
-		onProgress: (Float, StringResource) -> Unit = { _, _ -> }
-	): Result<Pair<Set<String>, Set<String>>> = runDbOp {
-		val pageSize = 500
-		var offset = 0
-		val allAlbumSummaries = mutableListOf<ApiAlbum>()
-
-		onProgress(0.0f, Res.string.info_syncing_albums)
-		while (true) {
-			val batch =
-				sessionManager.api.getAlbums(ApiAlbumListType.AlphabeticalByName, pageSize, offset)
-			if (batch.isEmpty()) break
-			allAlbumSummaries.addAll(batch)
-			if (batch.size < pageSize) break
-			offset += pageSize
-		}
-
-		if (allAlbumSummaries.isEmpty()) return@runDbOp emptySet<String>() to emptySet()
-
-		val totalAlbums = allAlbumSummaries.size
-		val completedAlbums = AtomicInt(0)
-		var finalSongsSynced = 0
-
-		val allValidAlbumIds = mutableSetOf<String>()
-		val allValidSongIds = mutableSetOf<String>()
-
-		onProgress(0.1f, Res.string.info_syncing_albums)
-
-		val albumChannel = Channel<ApiAlbum>(capacity = 100)
-
-		coroutineScope {
-			launch(Dispatchers.IO) {
-				val summaryChannel = Channel<ApiAlbum>(capacity = 100)
-				launch {
-					allAlbumSummaries.forEach { summaryChannel.send(it) }
-					summaryChannel.close()
-				}
-				val workers = List(8) {
-					launch {
-						for (summary in summaryChannel) {
-							try {
-								val album = sessionManager.api.getAlbum(summary.id)
-
-								val done = completedAlbums.incrementAndGet()
-								val fetchProgress = 0.1f + (0.8f * (done.toFloat() / totalAlbums))
-								onProgress(fetchProgress, Res.string.info_syncing_albums)
-
-								albumChannel.send(album)
-							} catch (e: Exception) {
-								if (e is SerializationException) {
-									Logger.e(
-										"DbRepository",
-										"could not deserialize album ${summary.id} (${summary.name}); skipping it",
-										e
-									)
-								} else {
-									throw e
-								}
-							}
-						}
-					}
-				}
-				workers.joinAll()
-				albumChannel.close()
-			}
-
-			launch(Dispatchers.IO) {
-				val albumBatch = mutableListOf<AlbumEntity>()
-				val songBatch = mutableListOf<SongEntity>()
-				val summariesMap = allAlbumSummaries.associateBy { it.id }
-
-				for (album in albumChannel) {
-					val summary = summariesMap[album.id]
-					val albumEntity = album.toEntity(
-						artistIdOverride = summary?.artistId,
-						artistNameOverride = summary?.artistName
-					)
-					albumBatch.add(albumEntity)
-					allValidAlbumIds.add(albumEntity.albumId)
-
-					album.songs.forEach { song ->
-						val songEntity = song.toEntity(
-							artistIdOverride = albumEntity.artistId,
-							artistNameOverride = albumEntity.artistName
-						)
-						songBatch.add(songEntity)
-						allValidSongIds.add(songEntity.songId)
-					}
-
-					if (albumBatch.size >= dbChunkSize || songBatch.size >= 1500) {
-						albumDao.insertAlbums(albumBatch)
-						songDao.insertSongs(songBatch)
-
-						finalSongsSynced += songBatch.size
-						albumBatch.clear()
-						songBatch.clear()
-					}
-				}
-
-				if (albumBatch.isNotEmpty() || songBatch.isNotEmpty()) {
-					if (albumBatch.isNotEmpty()) albumDao.insertAlbums(albumBatch)
-					if (songBatch.isNotEmpty()) songDao.insertSongs(songBatch)
-					finalSongsSynced += songBatch.size
-				}
-			}
-		}
-
-		Logger.i(
-			"DbRepository",
-			"- Songs Synced: $totalAlbums albums, $finalSongsSynced songs"
-		)
-
-		onProgress(1.0f, Res.string.info_syncing_saved)
-		allValidAlbumIds to allValidSongIds
-	}
-
-	suspend fun syncPlaylists(): Result<List<PlaylistEntity>> = runDbOp {
-		val remotePlaylists = sessionManager.api.getPlaylists()
-		val playlistEntities = remotePlaylists.map { it.toEntity() }
-		val validPlaylistIds = playlistEntities.map { it.playlistId }.toSet()
-
-		playlistEntities.chunked(dbChunkSize).forEach { chunk ->
-			playlistDao.insertPlaylists(chunk)
-		}
-
-		playlistDao.deleteObsoletePlaylists(validPlaylistIds)
-
-		Logger.i("DbRepository", "- Playlists Synced: ${playlistEntities.size} playlists found")
-
-		playlistEntities
-	}
-
-	suspend fun syncPlaylistSongs(playlistId: String): Result<Set<String>> = runDbOp {
-		val playlist = try {
-			sessionManager.api.getPlaylist(playlistId)
+	private suspend fun <T> result(block: suspend () -> T): Result<T> = withContext(Dispatchers.IO) {
+		try {
+			Result.success(block())
+		} catch (e: CancellationException) {
+			throw e
 		} catch (e: Exception) {
-			if (e is SerializationException) {
-				Logger.e(
-					"DbRepository",
-					"could not deserialize playlist $playlistId; skipping it",
-					e
-				)
-				return@runDbOp emptySet<String>()
-			} else {
-				throw e
+			Result.failure(e)
+		}
+	}
+
+	private suspend fun <T> refresh(
+		identity: SessionIdentity = sessionManager.sessionIdentity.value,
+		block: suspend (MusicServerApi) -> T,
+	): Result<T> = result {
+		sessionManager.withSession(identity) { api -> refreshLock.withLock { block(api) } }
+	}
+
+	internal suspend fun <T> withPullLock(block: suspend () -> T): T = refreshLock.withLock { block() }
+
+	private suspend fun <T> writePull(write: suspend (PendingPullActions) -> T): T = db.withWriteTransaction {
+		write(PendingPullActions(db.syncActionDao().getPendingActions()))
+	}
+
+	private suspend fun SongEntity.overlay(pending: PendingPullActions) = if (songId !in pending) this else copy(
+		starredAt = pending.starredAt(songId, starredAt) { songDao.getStarredAt(songId) },
+		userRating = pending.rating(songId, userRating),
+	)
+
+	private suspend fun AlbumEntity.overlay(pending: PendingPullActions) = if (albumId !in pending) this else copy(
+		starredAt = pending.starredAt(albumId, starredAt) { albumDao.getStarredAt(albumId) },
+		userRating = pending.rating(albumId, userRating),
+	)
+
+	private suspend fun ArtistEntity.overlay(pending: PendingPullActions) = if (artistId !in pending) this else copy(
+		starredAt = pending.starredAt(artistId, starredAt) { artistDao.getStarredAt(artistId) },
+		userRating = pending.rating(artistId, userRating),
+	)
+
+	internal suspend fun saveLocalAction(action: SyncActionEntity, change: suspend () -> Unit) = db.withWriteTransaction {
+		change()
+		db.syncActionDao().enqueue(action)
+	}
+
+	internal suspend fun acknowledgePlaylistDeletion(action: SyncActionEntity) = db.withWriteTransaction {
+		playlistDao.deletePlaylist(action.itemId)
+		db.syncActionDao().removeAction(action.id)
+	}
+
+	internal suspend fun createPlaylist(identity: SessionIdentity, name: String, songIds: List<String>): DomainPlaylist =
+		sessionManager.withSession(identity) { api ->
+			refreshLock.withLock {
+				val playlist = api.createPlaylist(name, songIds)
+				val snapshot = api.getPlaylist(playlist.id).snapshot()
+				check(snapshot.playlist.playlistId == playlist.id)
+				writePull { pending ->
+					persistPlaylist(snapshot, pending)
+					checkNotNull(playlistDao.getPlaylistById(playlist.id)).toDomainModel()
+				}
 			}
 		}
-		val songEntities = playlist.songs.map { it.toEntity() }
-		val songIds = songEntities.map { it.songId }.toSet()
 
-		if (songEntities.isNotEmpty()) {
-			songEntities.chunked(dbChunkSize).forEach { chunk ->
-				songDao.insertSongs(chunk)
+	internal suspend fun removePlaylistSong(identity: SessionIdentity, playlistId: String, songId: String, position: Int) {
+		sessionManager.withSession(identity) { api ->
+			refreshLock.withLock {
+				api.removePlaylistSong(playlistId, songId, position)
+				val updated = api.getPlaylist(playlistId)
+				check(updated.id == playlistId)
+				writePull { pending -> persistPlaylist(updated.snapshot(), pending) }
 			}
+		}
+	}
 
-			val crossRefs = songEntities.mapIndexed { index, it ->
-				PlaylistSongCrossRef(playlistId = playlistId, songId = it.songId, position = index)
+	suspend fun removeEverything(): Result<Unit> = result {
+		refreshLock.withLock {
+			db.withWriteTransaction {
+				playlistDao.clearAllPlaylists()
+				songDao.clearAllSongs()
+				albumDao.clearAllAlbums()
+				genreDao.clearAllGenres()
+				artistDao.clearAllArtists()
+				radioDao.clearAllRadios()
+				db.lyricDao().clearAllLyrics()
+				db.syncActionDao().clearAllActions()
 			}
-
-			playlistDao.replacePlaylistSongs(playlistId, crossRefs)
-		} else {
-			playlistDao.deletePlaylistSongCrossRefs(playlistId)
 		}
-
-		Logger.i("DbRepository", "- Playlist [$playlistId] synced: ${songEntities.size} songs")
-		songIds
 	}
 
-	suspend fun syncGenres(): Result<Unit> = runDbOp {
-		val remoteGenres = sessionManager.api.getGenres()
-		val entities = remoteGenres.map { it.toEntity() }
-
-		entities.chunked(dbChunkSize).forEach { chunk ->
-			genreDao.insertGenres(chunk)
+	internal suspend fun syncEverything(
+		identity: SessionIdentity, onProgress: (Float, StringResource) -> Unit,
+	): Result<Unit> = refresh(identity) { api ->
+		onProgress(0f, Res.string.info_syncing)
+		val genres = api.getGenres().map { it.toEntity() }
+		val artists = api.getArtists().flatMap { it.artists }.map { it.toEntity() }
+		val radios = if (sessionManager.serverType.supportsRadio) api.getInternetRadioStations().map { it.toEntity() }
+			else emptyList()
+		val library = fetchLibrary(api) { progress ->
+			onProgress(0.1f + progress * 0.65f, Res.string.info_syncing_albums)
 		}
-		genreDao.deleteObsoleteGenres(entities.map { it.genreName }.toSet())
-
-		Logger.i("DbRepository", "- Genres Synced: ${entities.size} genres found")
+		onProgress(0.75f, Res.string.info_syncing_playlists)
+		val playlists = fetchPlaylists(api) { progress ->
+			onProgress(0.75f + progress * 0.2f, Res.string.info_syncing_playlists)
+		}
+		val albumIds = library.albums.mapTo(mutableSetOf()) { it.albumId }
+		val librarySongIds = library.songs.mapTo(mutableSetOf()) { it.songId }
+		writePull { pending ->
+			val playlistOnlySongs = playlists.asSequence()
+				.filterNot { pending.isPlaylistDeleted(it.playlist.playlistId) }
+				.flatMap { it.songs.asSequence() }
+				.filterNot { it.songId in librarySongIds }.distinctBy { it.songId }.toList()
+			val validSongs = librarySongIds + playlistOnlySongs.map { it.songId }
+			genreDao.insertGenres(genres)
+			genreDao.deleteObsoleteGenres(genres.mapTo(mutableSetOf()) { it.genreName })
+			artistDao.insertArtists(artists.map { it.overlay(pending) })
+			artistDao.deleteObsoleteArtists(artists.mapTo(mutableSetOf()) { it.artistId })
+			radioDao.insertRadios(radios)
+			radioDao.deleteObsoleteRadios(radios.mapTo(mutableSetOf()) { it.radioId })
+			persistLibrary(library, pending)
+			persistSongs(playlistOnlySongs, pending)
+			persistPlaylists(playlists, pending, writeNewSongs = false)
+			albumDao.deleteObsoleteAlbums(albumIds)
+			songDao.deleteObsoleteSongs(validSongs)
+		}
+		onProgress(1f, Res.string.info_syncing_finished)
 	}
 
-	suspend fun syncArtists(): Result<Unit> = runDbOp {
-		val remoteArtistsWrapper = sessionManager.api.getArtists()
-		val flatArtists = remoteArtistsWrapper.flatMap { indexGroup ->
-			indexGroup.artists
-		}
-		val entities = flatArtists.map { it.toEntity() }
-
-		entities.chunked(dbChunkSize).forEach { chunk ->
-			artistDao.insertArtists(chunk)
-		}
-		artistDao.deleteObsoleteArtists(entities.map { it.artistId }.toSet())
-
-		Logger.i("DbRepository", "- Artists Synced: ${entities.size} artists found")
+	suspend fun syncLibrarySongs(): Result<Unit> = refresh { api ->
+		val library = fetchLibrary(api)
+		writePull { pending -> persistLibrary(library, pending) }
 	}
 
-	suspend fun syncRadios(): Result<Unit> = runDbOp {
-		val remoteRadios = sessionManager.api.getInternetRadioStations()
-		val entities = remoteRadios.map { it.toEntity() }
-
-		entities.chunked(dbChunkSize).forEach { chunk ->
-			radioDao.insertRadios(chunk)
+	suspend fun syncAlbum(albumId: String): Result<Unit> = refresh { api ->
+		val album = api.getAlbum(albumId)
+		check(album.id == albumId) { "The server returned a different album" }
+		val entity = album.toEntity()
+		val songs = album.songs.map { it.toEntity(entity.artistId, entity.artistName) }
+		writePull { pending ->
+			albumDao.insertAlbum(entity.overlay(pending))
+			songDao.updateSongsByAlbumId(albumId, songs.map { it.overlay(pending) })
 		}
-		radioDao.deleteObsoleteRadios(entities.map { it.radioId }.toSet())
-
-		Logger.i("DbRepository", "- Radios Synced: ${entities.size} stations found")
 	}
 
-	suspend fun fetchArtistMetadata(artistId: String): Result<DomainArtist> = runDbOp {
-		val artistInfo = sessionManager.api.getArtistInfo(artistId)
-		val simIds = artistInfo.similarArtists.map { it.id }
+	suspend fun syncPlaylists(): Result<Unit> = refresh { api ->
+		val snapshots = fetchPlaylists(api)
+		writePull { pending -> persistPlaylists(snapshots, pending) }
+	}
 
-		val currentEntity = artistDao.getArtistById(artistId)
-			?: throw Exception("Artist not found in local DB")
+	suspend fun syncPlaylistSongs(playlistId: String): Result<Unit> = refresh { api ->
+		val detail = api.getPlaylist(playlistId)
+		check(detail.id == playlistId) { "The server returned a different playlist" }
+		val snapshot = detail.snapshot()
+		writePull { pending -> persistPlaylist(snapshot, pending) }
+	}
 
-		val updatedEntity = currentEntity.copy(
-			biography = artistInfo.biography,
-			similarArtistIds = simIds,
-			lastFmUrl = artistInfo.lastFmUrl
-		)
+	suspend fun syncGenres(): Result<Unit> = refresh { api ->
+		val entities = api.getGenres().map { it.toEntity() }
+		db.withWriteTransaction {
+			genreDao.insertGenres(entities)
+			genreDao.deleteObsoleteGenres(entities.mapTo(mutableSetOf()) { it.genreName })
+		}
+	}
 
-		artistDao.insertArtist(updatedEntity)
+	suspend fun syncArtists(): Result<Unit> = refresh { api ->
+		val entities = api.getArtists().flatMap { it.artists }.map { it.toEntity() }
+		writePull { pending ->
+			artistDao.insertArtists(entities.map { it.overlay(pending) })
+			artistDao.deleteObsoleteArtists(entities.mapTo(mutableSetOf()) { it.artistId })
+		}
+	}
 
-		updatedEntity.toDomainModel()
+	suspend fun syncRadios(): Result<Unit> = refresh { api ->
+		val entities = if (sessionManager.serverType.supportsRadio) api.getInternetRadioStations().map { it.toEntity() }
+			else emptyList()
+		db.withWriteTransaction {
+			radioDao.insertRadios(entities)
+			radioDao.deleteObsoleteRadios(entities.mapTo(mutableSetOf()) { it.radioId })
+		}
+	}
+
+	suspend fun fetchArtistMetadata(artistId: String): Result<DomainArtist> = refresh { api ->
+		val info = api.getArtistInfo(artistId)
+		val updated = db.withWriteTransaction {
+			val current = artistDao.getArtistById(artistId) ?: error("Artist is not in the library")
+			current.copy(
+				biography = info.biography,
+				similarArtistIds = info.similarArtists.map { it.id },
+				lastFmUrl = info.lastFmUrl
+			).also { artistDao.insertArtist(it) }
+		}
+		updated.toDomainModel()
+	}
+
+	private suspend fun fetchLibrary(api: MusicServerApi, progress: (Float) -> Unit = {}): LibrarySnapshot {
+		val pageSize = 500
+		val summaries = linkedMapOf<String, Album>()
+		var offset = 0
+		while (true) {
+			val page = api.getAlbums(AlbumListType.AlphabeticalByName, pageSize, offset)
+			if (page.isEmpty()) break
+			val oldSize = summaries.size
+			page.forEach { summaries[it.id] = it }
+			check(oldSize < summaries.size) { "The server repeated the same album page" }
+			offset += page.size
+		}
+		val catalog = api.getAudioCatalog()
+		if (catalog != null) {
+			val counts = catalog.groupingBy { it.albumId }.eachCount()
+			val albums = summaries.values.map { it.toEntity().copy(songCount = counts[it.id] ?: 0) }
+			progress(1f)
+			return LibrarySnapshot(albums, catalog.map { it.toEntity() })
+		}
+		val albums = mapSnapshot(summaries.values.toList(), progress) { summary ->
+			val album = api.getAlbum(summary.id)
+			check(album.id == summary.id) { "The server returned a different album" }
+			val entity = album.toEntity(summary.artistId, summary.artistName)
+			entity to album.songs.map { it.toEntity(entity.artistId, entity.artistName) }
+		}
+		return LibrarySnapshot(albums.map { it.first }, albums.flatMap { it.second })
+	}
+
+	private suspend fun fetchPlaylists(api: MusicServerApi, progress: (Float) -> Unit = {}): List<PlaylistSnapshot> =
+		mapSnapshot(api.getPlaylists().distinctBy { it.id }, progress) { summary ->
+			val detail = api.getPlaylist(summary.id)
+			check(detail.id == summary.id) { "The server returned a different playlist" }
+			detail.snapshot()
+		}
+
+	private suspend fun persistLibrary(library: LibrarySnapshot, pending: PendingPullActions) {
+		library.albums.chunked(500).forEach { albumDao.insertAlbums(it.map { album -> album.overlay(pending) }) }
+		persistSongs(library.songs, pending)
+	}
+
+	private suspend fun persistSongs(songs: List<SongEntity>, pending: PendingPullActions) {
+		songs.chunked(500).forEach { batch ->
+			songDao.insertSongs(batch.map { it.overlay(pending) })
+		}
+	}
+
+	private suspend fun persistPlaylists(
+		snapshots: List<PlaylistSnapshot>, pending: PendingPullActions, writeNewSongs: Boolean = true,
+	) = playlistDao.persistPlaylistSnapshots(snapshots, pending) { songs ->
+		if (writeNewSongs) persistPlaylistSongs(songs, pending)
+	}
+
+	private suspend fun persistPlaylist(snapshot: PlaylistSnapshot, pending: PendingPullActions) {
+		playlistDao.persistPlaylistSnapshot(snapshot, pending) { persistPlaylistSongs(it, pending) }
+	}
+
+	private suspend fun persistPlaylistSongs(songs: List<SongEntity>, pending: PendingPullActions) {
+		songs.chunked(500).forEach { batch ->
+			songDao.insertSongsIgnoringConflicts(batch.map { it.overlay(pending) })
+		}
+	}
+
+	private fun Playlist.snapshot() = PlaylistSnapshot(toEntity(), songs.map { it.toEntity() })
+	private data class LibrarySnapshot(val albums: List<AlbumEntity>, val songs: List<SongEntity>)
+}
+
+internal suspend fun <T, R> mapSnapshot(
+	items: List<T>, progress: (Float) -> Unit = {}, fetch: suspend (T) -> R
+): List<R> = buildList {
+	for (batch in items.chunked(8)) {
+		addAll(coroutineScope { batch.map { async { fetch(it) } }.awaitAll() })
+		progress(size.toFloat() / items.size)
 	}
 }

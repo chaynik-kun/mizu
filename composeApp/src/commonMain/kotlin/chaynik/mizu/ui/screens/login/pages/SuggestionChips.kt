@@ -29,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LoginScreenSuggestionChips(
 	instanceState: TextFieldState,
+	enabled: Boolean = true,
 	showSuggestions: Boolean = instanceState.text.isNotEmpty() &&
 		!instanceState.text.startsWith("http://") &&
 		!instanceState.text.startsWith("https://") &&
@@ -36,7 +37,7 @@ fun LoginScreenSuggestionChips(
 ) {
 	AnimatedVisibility(
 		modifier = Modifier.fillMaxWidth(),
-		visible = showSuggestions,
+		visible = showSuggestions && enabled,
 		enter = expandVertically() + fadeIn(),
 		exit = shrinkVertically() + fadeOut()
 	) {
@@ -60,6 +61,7 @@ fun LoginScreenSuggestionChips(
 				val url = instanceState.text.toString()
 				Spacer(Modifier.width(8.dp))
 				SuggestionChip(
+					enabled = enabled,
 					onClick = {
 						instanceState.edit {
 							replace(0, length, "https://$url")
@@ -74,6 +76,7 @@ fun LoginScreenSuggestionChips(
 					}
 				)
 				SuggestionChip(
+					enabled = enabled,
 					onClick = {
 						instanceState.edit {
 							replace(0, length, "http://$url")

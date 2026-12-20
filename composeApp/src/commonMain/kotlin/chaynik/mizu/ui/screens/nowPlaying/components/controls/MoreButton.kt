@@ -93,9 +93,9 @@ fun NowPlayingMoreButton(
 				song = song,
 				collection = playerState.collection,
 				onViewAlbum = dropUnlessResumed {
-					playerState.collection?.let { collection ->
+					song.albumId?.let { albumId ->
 						backStack.remove(Screen.NowPlaying)
-						backStack.add(Screen.CollectionDetail(collection.id, ""))
+						backStack.add(Screen.CollectionDetail(albumId, ""))
 					}
 				},
 				onViewArtist = dropUnlessResumed {

@@ -504,4 +504,20 @@
 	<string name="title_delete_download">다운로드를 삭제할까요?</string>
 	<string name="title_delete_downloaded_album">다운로드한 앨범을 삭제할까요?</string>
 	<string name="info_delete_download_description">\"%1$s\"의 다운로드한 파일이 이 기기에서 삭제됩니다.</string>
+	<string name="notice_cast_queue_locked">캐스트 중에는 대기열을 변경할 수 없습니다. 먼저 이 기기로 전환하세요.</string>
+	<string name="notice_playlist_delete_denied">서버에서 이 재생목록의 삭제를 허용하지 않습니다.</string>
+	<string name="notice_playback_command_failed">재생을 업데이트하지 못했습니다. 대기열은 유지되었습니다.</string>
+	<string name="title_discord_application_id">Discord 애플리케이션 ID</string>
+	<string name="info_discord_application_id">Discord 개발자 포털에 있는 공개 애플리케이션 ID를 입력하세요.</string>
+	<string name="info_login_tagline">내 서버의 음악</string>
+	<string name="action_login_show_password">비밀번호 표시</string>
+	<string name="action_login_hide_password">비밀번호 숨기기</string>
+	<string name="action_clear_legacy_downloads">계정에 연결되지 않은 다운로드 삭제</string>
+	<string name="error_clear_legacy_downloads">계정에 연결되지 않은 다운로드를 삭제하지 못했습니다.</string>
+	<string name="info_clear_legacy_downloads">이전 버전의 Mizu에서 다운로드한 항목 중 계정에 연결할 수 없었던 항목을 삭제합니다. 계정에 연결된 항목은 그대로 유지됩니다.</string>
+	<string name="notice_legacy_downloads_cleared">계정에 연결되지 않은 다운로드를 삭제했습니다.</string>
+	<string name="title_discord_presence">Discord 듣기 활동</string>
+	<string name="subtitle_discord_presence">Discord 앱이 설치되어 있고 해당 앱에 로그인한 경우 프로필에 곡과 아티스트를 표시합니다.</string>
+	<string name="info_discord_presence_error">Discord 활동을 업데이트하지 못했습니다.</string>
+	<string name="info_discord_presence_unavailable">이 빌드에서는 Discord Rich Presence를 사용할 수 없습니다.</string>
 </resources>

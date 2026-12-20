@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import chaynik.mizu.domain.manager.ExternalPlaybackManager
+import chaynik.mizu.domain.manager.PermissionManager
 import chaynik.mizu.domain.models.*
 import mizu.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -17,15 +18,39 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PlaybackTargetSheet(onDismissRequest: () -> Unit) {
 	val manager = koinInject<ExternalPlaybackManager>()
+	val permissions = koinInject<PermissionManager>()
 	val state by manager.state.collectAsState()
 	val scope = rememberCoroutineScope()
-	DisposableEffect(Unit) { manager.setDiscoveryActive(true); onDispose { manager.setDiscoveryActive(false) } }
+	var discoveryAllowed by remember { mutableStateOf<Boolean?>(null) }
+	LaunchedEffect(permissions) { discoveryAllowed = permissions.requestLocalNetworkPermission() }
+	DisposableEffect(manager, discoveryAllowed) {
+		manager.setDiscoveryActive(discoveryAllowed == true)
+		onDispose { manager.setDiscoveryActive(false) }
+	}
+	val selectTarget: (PlaybackTarget) -> Unit = { target ->
+		scope.launch {
+			manager.connect(target)
+			val result = manager.state.value
+			if (result.activeTarget == target && result.errorMessage == null) onDismissRequest()
+		}
+	}
 	ModalBottomSheet(onDismissRequest = onDismissRequest) {
 		Column(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
 			Text(stringResource(Res.string.title_play_on), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(24.dp, 8.dp, 24.dp, 12.dp))
-			TargetRow(PlaybackTarget.Local, state) { scope.launch { manager.connect(PlaybackTarget.Local); onDismissRequest() } }
-			TargetGroup("DLNA / UPnP", state.availableTargets.filterIsInstance<PlaybackTarget.Dlna>(), state) { scope.launch { manager.connect(it); onDismissRequest() } }
-			if (state.availableTargets.isEmpty()) Text(stringResource(Res.string.info_no_devices_found), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 16.dp))
+			TargetRow(PlaybackTarget.Local, state) { selectTarget(PlaybackTarget.Local) }
+			when (discoveryAllowed) {
+				true -> {
+					TargetGroup("DLNA / UPnP", state.availableTargets.filterIsInstance<PlaybackTarget.Dlna>(), state, selectTarget)
+					if (state.availableTargets.isEmpty()) Text(stringResource(Res.string.info_no_devices_found), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 16.dp))
+				}
+				false -> {
+					Text(stringResource(Res.string.subtitle_local_network_denied), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 8.dp))
+					TextButton(onClick = permissions::openPermissionsSettings, modifier = Modifier.padding(horizontal = 16.dp)) {
+						Text(stringResource(Res.string.action_open_settings))
+					}
+				}
+				null -> Unit
+			}
 			state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp, 8.dp)) }
 		}
 	}
@@ -45,6 +70,6 @@ fun PlaybackTargetSheet(onDismissRequest: () -> Unit) {
 		headlineContent = { Text(name) },
 		supportingContent = detail?.let { { Text(it) } },
 		leadingContent = { RadioButton(selected = active, onClick = null) },
-		modifier = Modifier.clickable(onClick = click)
+		modifier = Modifier.clickable(enabled = state.connectionState != TargetConnectionState.CONNECTING, onClick = click)
 	)
 }

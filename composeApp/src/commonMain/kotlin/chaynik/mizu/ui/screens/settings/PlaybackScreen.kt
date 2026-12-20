@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,12 +28,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.collections.immutable.toImmutableList
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.option_audio_offload
+import mizu.composeapp.generated.resources.title_discord_presence
+import mizu.composeapp.generated.resources.subtitle_discord_presence
+import mizu.composeapp.generated.resources.info_discord_presence_unavailable
+import mizu.composeapp.generated.resources.info_discord_presence_error
+import mizu.composeapp.generated.resources.title_discord_application_id
+import mizu.composeapp.generated.resources.info_discord_application_id
+import mizu.composeapp.generated.resources.action_cancel
+import mizu.composeapp.generated.resources.action_ok
 import mizu.composeapp.generated.resources.option_equalizer_custom
 import mizu.composeapp.generated.resources.option_equalizer_disabled
 import mizu.composeapp.generated.resources.option_enable_scrobbling
@@ -52,6 +65,9 @@ import org.koin.compose.koinInject
 import chaynik.mizu.LocalNavStack
 import chaynik.mizu.LocalPlatformContext
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.DiscordPresenceManager
+import chaynik.mizu.domain.manager.DiscordPresenceStatus
+import chaynik.mizu.domain.manager.parseDiscordApplicationId
 import chaynik.mizu.domain.models.settings.ExplicitContentPlayback
 import chaynik.mizu.domain.models.settings.ReplayGainMode
 import chaynik.mizu.icons.Icons
@@ -151,6 +167,8 @@ fun SettingsPlaybackScreen() {
 					)
 				}
 
+				if (platformContext.platformType == PlatformType.Android) DiscordPresenceSettings(preferenceManager)
+
 				FormTitle(stringResource(Res.string.title_behaviour))
 				Form {
 					SettingSwitchRow(
@@ -213,4 +231,71 @@ fun SettingsPlaybackScreen() {
 		}
 	}
 	if (equalizerVisible) EqualizerSheet { equalizerVisible = false }
+}
+
+@Composable
+private fun DiscordPresenceSettings(preferences: PreferenceManager) {
+	val manager = koinInject<DiscordPresenceManager>()
+	val status by manager.status.collectAsState()
+	val enabled by preferences.discordPresenceEnabledFlow.collectAsState()
+	val savedId by preferences.discordApplicationIdFlow.collectAsState()
+	val applicationId = savedId.ifEmpty { manager.applicationId }
+	var editId by remember { mutableStateOf(false) }
+	FormTitle(stringResource(Res.string.title_discord_presence))
+	Form {
+		if (manager.isSupported) {
+			SettingSwitchRow(
+				title = { Text(stringResource(Res.string.title_discord_presence)) },
+				subtitle = { Text(stringResource(Res.string.subtitle_discord_presence)) },
+				value = enabled,
+				onSetValue = { preferences.discordPresenceEnabled = it }
+			)
+			FormRow(onClick = { editId = true }) {
+				Column(Modifier.weight(1f)) {
+					Text(stringResource(Res.string.title_discord_application_id))
+					Text(
+						text = applicationId.ifEmpty { stringResource(Res.string.info_discord_application_id) },
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant
+					)
+				}
+				Icon(Icons.Outlined.ChevronForward, contentDescription = null)
+			}
+			if (enabled && applicationId.isNotEmpty() && status in setOf(DiscordPresenceStatus.ERROR, DiscordPresenceStatus.INVALID_CONFIGURATION, DiscordPresenceStatus.UNAVAILABLE)) {
+				FormRow { Text(stringResource(Res.string.info_discord_presence_error)) }
+			}
+		} else {
+			FormRow { Text(stringResource(Res.string.info_discord_presence_unavailable)) }
+		}
+	}
+	if (editId && manager.isSupported) {
+		var draft by remember { mutableStateOf(savedId) }
+		val valid = draft.isEmpty() || parseDiscordApplicationId(draft) != null
+		AlertDialog(
+			onDismissRequest = { editId = false },
+			title = { Text(stringResource(Res.string.title_discord_application_id)) },
+			text = {
+				OutlinedTextField(
+					value = draft,
+					onValueChange = { if (it.length <= 64) draft = it },
+					modifier = Modifier.fillMaxWidth(),
+					label = { Text(stringResource(Res.string.title_discord_application_id)) },
+					placeholder = { if (manager.applicationId.isNotEmpty()) Text(manager.applicationId) },
+					supportingText = { Text(stringResource(Res.string.info_discord_application_id)) },
+					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+					singleLine = true,
+					isError = !valid
+				)
+			},
+			confirmButton = {
+				TextButton(enabled = valid, onClick = {
+					preferences.discordApplicationId = draft
+					editId = false
+				}) { Text(stringResource(Res.string.action_ok)) }
+			},
+			dismissButton = {
+				TextButton(onClick = { editId = false }) { Text(stringResource(Res.string.action_cancel)) }
+			}
+		)
+	}
 }

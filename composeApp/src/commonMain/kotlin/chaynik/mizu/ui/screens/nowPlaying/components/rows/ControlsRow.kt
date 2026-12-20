@@ -71,6 +71,9 @@ fun NowPlayingControlsRow(
 		if (targetState.activeTarget !is PlaybackTarget.Local) {
 			val name = when (val target = targetState.activeTarget) { is PlaybackTarget.Dlna -> target.name; else -> "" }
 			Text(stringResource(Res.string.info_playing_on, name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+			targetState.errorMessage?.let { message ->
+				Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+			}
 		}
 		Spacer(modifier = Modifier.height(if (isLandscape) 24.dp else 30.dp))
 		NowPlayingButtonsRow()

@@ -5,6 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 import chaynik.mizu.data.database.entities.PlaylistEntity
 import chaynik.mizu.data.database.entities.PlaylistSongCrossRef
@@ -13,10 +14,10 @@ import chaynik.mizu.util.core.Logger
 
 @Dao
 interface PlaylistDao {
-	@Insert(onConflict = OnConflictStrategy.REPLACE)
+	@Upsert
 	suspend fun insertPlaylist(playlist: PlaylistEntity)
 
-	@Insert(onConflict = OnConflictStrategy.REPLACE)
+	@Upsert
 	suspend fun insertPlaylists(playlists: List<PlaylistEntity>)
 
 	@Insert(onConflict = OnConflictStrategy.REPLACE)

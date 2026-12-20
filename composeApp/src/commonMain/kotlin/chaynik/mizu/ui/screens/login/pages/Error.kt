@@ -18,6 +18,7 @@ import chaynik.mizu.ui.components.common.FormRow
 import chaynik.mizu.ui.core.LoginUiState
 import chaynik.mizu.domain.manager.LoginException
 import chaynik.mizu.domain.manager.LoginErrorCode
+import chaynik.mizu.domain.manager.InitialSyncFailure
 import mizu.composeapp.generated.resources.Res
 import mizu.composeapp.generated.resources.error_login_unknown_host
 import mizu.composeapp.generated.resources.error_login_timeout

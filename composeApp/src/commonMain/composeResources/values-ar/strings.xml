@@ -529,4 +529,20 @@
 	<string name="title_delete_download">حذف التنزيل؟</string>
 	<string name="title_delete_downloaded_album">حذف الألبوم المنزّل؟</string>
 	<string name="info_delete_download_description">سيتم حذف الملفات المنزّلة لـ «%1$s» من هذا الجهاز.</string>
+	<string name="notice_cast_queue_locked">لا يمكن تغيير قائمة الانتظار أثناء البث. بدّل إلى هذا الجهاز أولاً.</string>
+	<string name="notice_playlist_delete_denied">لا يسمح الخادم بحذف قائمة التشغيل هذه.</string>
+	<string name="notice_playback_command_failed">تعذر تحديث التشغيل. تم الاحتفاظ بقائمة الانتظار.</string>
+	<string name="title_discord_application_id">معرّف تطبيق Discord</string>
+	<string name="info_discord_application_id">أدخل معرّف التطبيق العام من بوابة مطوّري Discord.</string>
+	<string name="info_login_tagline">موسيقى من خادمك</string>
+	<string name="action_login_show_password">إظهار كلمة المرور</string>
+	<string name="action_login_hide_password">إخفاء كلمة المرور</string>
+	<string name="action_clear_legacy_downloads">حذف التنزيلات غير المرتبطة بحساب</string>
+	<string name="error_clear_legacy_downloads">تعذر حذف التنزيلات غير المرتبطة بحساب.</string>
+	<string name="info_clear_legacy_downloads">احذف التنزيلات من الإصدارات السابقة من Mizu التي تعذر ربطها بحساب. ستبقى التنزيلات المرتبطة بأي حساب.</string>
+	<string name="notice_legacy_downloads_cleared">تم حذف التنزيلات غير المرتبطة بحساب.</string>
+	<string name="title_discord_presence">عرض نشاط الاستماع على Discord</string>
+	<string name="subtitle_discord_presence">اعرض المقطع والفنان في ملفك الشخصي على Discord إذا كان تطبيق Discord مثبتًا وسجّلت الدخول فيه.</string>
+	<string name="info_discord_presence_error">تعذر تحديث نشاطك على Discord.</string>
+	<string name="info_discord_presence_unavailable">ميزة Discord Rich Presence غير متاحة في هذا الإصدار.</string>
 </resources>

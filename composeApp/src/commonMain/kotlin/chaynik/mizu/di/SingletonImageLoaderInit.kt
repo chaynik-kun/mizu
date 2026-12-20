@@ -5,6 +5,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
+import io.ktor.client.HttpClient
 import okio.FileSystem
 import coil3.PlatformContext as CoilPlatformContext
 
@@ -27,7 +28,7 @@ private fun getDiskCache(): DiskCache {
 fun initializeSingletonImageLoader(context: CoilPlatformContext): ImageLoader {
 	return ImageLoader.Builder(context)
 		.components {
-			add(KtorNetworkFetcherFactory())
+			add(KtorNetworkFetcherFactory(httpClient = { HttpClient { followRedirects = false } }))
 		}
 		.memoryCache { getMemoryCache(context) }
 		.diskCache { getDiskCache() }

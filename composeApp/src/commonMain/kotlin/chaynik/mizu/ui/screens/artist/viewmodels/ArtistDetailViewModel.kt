@@ -255,11 +255,7 @@ class ArtistDetailViewModel(
 
 	fun playArtistAlbums(player: MediaPlayerViewModel) {
 		(artistState.value as? UiState.Success)?.data?.let { state ->
-			player.clearQueue()
-			state.albums.forEach { album ->
-				player.addToQueue(album, notify = false)
-			}
-			player.playAt(0)
+			player.playNow(state.albums.flatMap { album -> album.songs.sortedWith(compareBy({ it.discNumber }, { it.trackNumber })) })
 		}
 	}
 

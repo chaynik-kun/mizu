@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,21 +68,22 @@ class DeletionViewModel(
 		endpoint: DeletionEndpoint,
 		id: String
 	) {
+		val identity = sessionManager.sessionIdentity.value
 		viewModelScope.launch {
 			state.value = UiState.Loading()
 			try {
 				if (endpoint == DeletionEndpoint.SHARE) {
-					sessionManager.api.deleteShare(id)
+					sessionManager.withSession(identity) { it.deleteShare(id) }
 				} else {
-					syncManager.enqueueAction(
-						actionType = SyncActionType.DELETE_PLAYLIST,
-						itemId = id
-					)
-					playlistDao.deletePlaylist(id)
+					syncManager.applyLocalAction(SyncActionType.DELETE_PLAYLIST, id, identity) {
+						playlistDao.deletePlaylist(id)
+					}
 				}
 				state.value = UiState.Success(null)
 				snackBarManager.notify(endpoint.deletedText)
 				_events.send(Event.Dismiss)
+			} catch (error: CancellationException) {
+				throw error
 			} catch (error: Exception) {
 				state.value = UiState.Error(error = error)
 			}

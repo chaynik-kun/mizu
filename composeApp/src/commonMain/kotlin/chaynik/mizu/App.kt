@@ -27,9 +27,11 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy.C
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,14 +62,18 @@ import kotlinx.serialization.modules.polymorphic
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 import chaynik.mizu.domain.manager.BottomBarScrollManager
+import chaynik.mizu.domain.manager.LoginManager
 import chaynik.mizu.domain.manager.PreferenceManager
 import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.SnackBarManager
 import chaynik.mizu.domain.models.settings.ExplicitContentPlayback
 import chaynik.mizu.shared.MediaPlayerViewModel
 import chaynik.mizu.ui.components.snackbars.MizuSnackBar
+import chaynik.mizu.ui.core.LoginUiState
 import chaynik.mizu.ui.navigation.BottomSheetSceneStrategy
 import chaynik.mizu.ui.navigation.NowPlayingSceneStrategy
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
 import chaynik.mizu.ui.navigation.Screen
 import chaynik.mizu.ui.screens.album.AlbumListScreen
 import chaynik.mizu.ui.screens.artist.ArtistDetailScreen
@@ -142,14 +148,34 @@ fun App(developerBuild: Boolean = false) {
 	val platformContext = rememberPlatformContext()
 	val sessionManager = koinInject<SessionManager>()
 	val preferenceManager = koinInject<PreferenceManager>()
-	val isLoggedIn by sessionManager.isLoggedIn.collectAsStateWithLifecycle()
-	val backStack = rememberNavBackStack(
-		config, if (isLoggedIn) {
-			Screen.Home()
-		} else {
-			Screen.Login
+	val loginManager = koinInject<LoginManager>()
+	val identity by sessionManager.sessionIdentity.collectAsStateWithLifecycle()
+	val loginState by loginManager.loginState.collectAsStateWithLifecycle()
+	val activeSession = identity.takeIf { it.namespace.isNotEmpty() && loginState is LoginUiState.Success }
+
+	var appStarted by rememberSaveable { mutableStateOf(false) }
+	LaunchedEffect(Unit) {
+		if (!appStarted) {
+			appStarted = true
+			if (preferenceManager.explicitContentPlayback == ExplicitContentPlayback.SkipForThisSession) {
+				preferenceManager.explicitContentPlayback = ExplicitContentPlayback.Allowed
+			}
 		}
-	)
+	}
+
+	key(activeSession) {
+		SessionNavigation(platformContext, developerBuild, signedIn = activeSession != null)
+	}
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SessionNavigation(platformContext: PlatformContext, developerBuild: Boolean, signedIn: Boolean) {
+	val backStack = rememberNavBackStack(config, if (signedIn) Screen.Home() else Screen.Login)
+	val viewModels = remember { PersistentViewModelStoreOwner() }
+	DisposableEffect(viewModels) {
+		onDispose { viewModels.viewModelStore.clear() }
+	}
 	val snackBarState = remember { SnackbarHostState() }
 	val snackBarManager = koinInject<SnackBarManager>()
 
@@ -165,21 +191,12 @@ fun App(developerBuild: Boolean = false) {
 		BottomBarScrollManager(with(density) { 50.dp.toPx() })
 	}
 
-	var appStarted by rememberSaveable { mutableStateOf(false) }
-
-	LaunchedEffect(Unit) {
-		if (!appStarted) {
-			appStarted = true
-			if (preferenceManager.explicitContentPlayback == ExplicitContentPlayback.SkipForThisSession) {
-				preferenceManager.explicitContentPlayback = ExplicitContentPlayback.Allowed
-			}
-		}
-	}
 
 	SharedTransitionLayout {
 		CompositionLocalProvider(
 			LocalPlatformContext provides platformContext,
 			LocalNavStack provides backStack,
+			LocalPersistentViewModelStoreOwner provides viewModels,
 			LocalSnackBarState provides snackBarState,
 			LocalDeveloperBuild provides developerBuild,
 			LocalSharedTransitionScope provides this@SharedTransitionLayout,
@@ -399,6 +416,9 @@ private fun entryProvider(
 		}
 		entry<Screen.Settings.CustomHeaders> {
 			SettingsCustomHeadersScreen()
+		}
+		entry<Screen.Settings.LoginCustomHeaders> { key ->
+			SettingsCustomHeadersScreen(loginAccount = key.account)
 		}
 		entry<Screen.Settings.StreamingQuality> {
 			SettingsStreamingQualityScreen()

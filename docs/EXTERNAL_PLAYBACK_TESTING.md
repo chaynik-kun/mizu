@@ -6,6 +6,8 @@ Run every scenario with a queue of at least three tracks. Include an original FL
 
 Devices: smart TV, AV receiver, Volumio and Moode (where available).
 
+Kodi 21.3 was also tested as a real software renderer. A desktop probe using Mizu's description parser and SOAP/DIDL-Lite builders confirmed `SetAVTransportURI`, audio range requests, Play, Pause, Seek to `00:00:10` after playback starts, and Stop. This verifies the protocol with Kodi, not discovery permissions, queue handoff or controls in the Android app.
+
 - Verify that non-renderer UPnP devices do not appear.
 - Discover the renderer while the picker is open.
 - Transfer Local → DLNA without restarting the current track.

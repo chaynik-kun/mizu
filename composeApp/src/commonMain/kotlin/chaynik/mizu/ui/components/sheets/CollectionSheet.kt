@@ -39,6 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.models.DomainAlbum
 import chaynik.mizu.domain.models.DomainAlbumInfo
 import chaynik.mizu.domain.models.DomainPlaylist
@@ -81,6 +82,7 @@ fun CollectionSheet(
 	onSetRating: ((Int) -> Unit)? = null
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val supportsRatings = koinInject<SessionManager>().serverType.supportsRatings
 	val contentPadding = PaddingValues(horizontal = 16.dp)
 	val colors = ListItemDefaults.colors(
 		containerColor = Color.Transparent,
@@ -125,7 +127,7 @@ fun CollectionSheet(
 			},
 			colors = colors
 		)
-		if (rating != null && onSetRating != null) {
+		if (supportsRatings && rating != null && onSetRating != null) {
 			RatingRow(
 				rating = rating,
 				setRating = onSetRating

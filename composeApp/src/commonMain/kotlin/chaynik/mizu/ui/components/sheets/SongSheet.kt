@@ -46,6 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import chaynik.mizu.data.database.entities.DownloadStatus
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.manager.SleepTimerManager
 import chaynik.mizu.domain.models.DomainAlbum
 import chaynik.mizu.domain.models.DomainExplicitStatus
@@ -101,12 +102,13 @@ fun SongSheet(
 	useSongTheme: Boolean = true
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
+	val supportsRatings = koinInject<SessionManager>().serverType.supportsRatings
 
 	val sleepTimerManager = koinInject<SleepTimerManager>()
 	val sleepTimerLeft = sleepTimerManager.timeLeft
 	val contentPadding = PaddingValues(horizontal = 16.dp)
 
-	val colorScheme = if (useSongTheme) rememberColorSchemeFromCoverArt(song.coverArtId) else null
+	val colorScheme = if (useSongTheme) rememberColorSchemeFromCoverArt(song.coverArtId) else MaterialTheme.colorScheme
 
 	MizuTheme(colorScheme) {
 		val colors = ListItemDefaults.colors(
@@ -160,7 +162,7 @@ fun SongSheet(
 				},
 				colors = colors
 			)
-			if (rating != null && onSetRating != null) {
+			if (supportsRatings && rating != null && onSetRating != null) {
 				RatingRow(
 					rating = rating,
 					setRating = onSetRating

@@ -38,7 +38,10 @@ fun SettingsHomeScreen() {
 	val sections = HomeSection.decode(preferences.homeSectionOrder)
 	val hidden = preferences.homeHiddenSections.split(',').filter { it.isNotBlank() }.toSet()
 	val draggableState = rememberDraggableListState { from, to ->
-		val reordered = sections.toMutableList().apply { add(to, removeAt(from)) }
+		val reordered = HomeSection.decode(preferences.homeSectionOrder).toMutableList().apply {
+			if (from !in indices || to !in indices) return@rememberDraggableListState
+			add(to, removeAt(from))
+		}
 		preferences.homeSectionOrder = HomeSection.encode(reordered)
 		haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 	}

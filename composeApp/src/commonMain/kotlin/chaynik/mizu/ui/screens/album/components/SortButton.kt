@@ -7,7 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import org.koin.compose.koinInject
+import chaynik.mizu.domain.manager.SessionManager
 import chaynik.mizu.domain.models.DomainAlbumListType
 import chaynik.mizu.icons.Icons
 import chaynik.mizu.icons.outlined.Sort
@@ -23,8 +25,9 @@ fun AlbumListScreenSortButton(
 	selectedReversed: Boolean,
 	onSetReversed: (Boolean) -> Unit
 ) {
-	val entries = remember {
-		persistentListOf(
+	val supportsRatings = koinInject<SessionManager>().serverType.supportsRatings
+	val entries = remember(supportsRatings) {
+		listOf(
 			DomainAlbumListType.AlphabeticalByArtist,
 			DomainAlbumListType.Frequent,
 			DomainAlbumListType.Recent,
@@ -34,7 +37,7 @@ fun AlbumListScreenSortButton(
 			DomainAlbumListType.Random,
 			DomainAlbumListType.Year,
 			DomainAlbumListType.Downloaded
-		)
+		).filter { supportsRatings || it != DomainAlbumListType.Highest }.toImmutableList()
 	}
 	var expanded by remember { mutableStateOf(false) }
 	if (!nested) {

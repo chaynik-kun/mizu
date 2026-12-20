@@ -2,6 +2,7 @@ package chaynik.mizu.ui.screens.playlist.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,14 +40,17 @@ class PlaylistUpdateDialogViewModel(
 	}
 
 	fun refreshResults() {
+		val identity = sessionManager.sessionIdentity.value
 		viewModelScope.launch {
 			selectedPlaylists.value = emptySet()
 			playlistsState.value = UiState.Loading()
 			try {
 				val results =
-					sessionManager.api.getPlaylists()
+					sessionManager.withSession(identity) { it.getPlaylists() }
 				playlistsState.value =
 					UiState.Success(results.filter { it.id != playlistToExclude })
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				playlistsState.value = UiState.Error(e)
 			}
@@ -62,15 +66,14 @@ class PlaylistUpdateDialogViewModel(
 	}
 
 	fun confirm() {
+		val identity = sessionManager.sessionIdentity.value
 		viewModelScope.launch {
 			confirmState.value = UiState.Loading()
 			try {
 				val selected = selectedPlaylists.value
-				selected.forEach { playlist ->
-					sessionManager.api.updatePlaylist(
-						playlist.id,
-						songIdsToAdd = songs.map { it.id }
-					)
+				sessionManager.withSession(identity) { api ->
+					val ids = songs.map { it.id }
+					selected.forEach { api.updatePlaylist(it.id, songIdsToAdd = ids) }
 				}
 				confirmState.value = UiState.Success(null)
 				if (selected.size == 1) {
@@ -82,6 +85,8 @@ class PlaylistUpdateDialogViewModel(
 					snackBarManager.notify(Res.string.notice_added_to_multiple_playlists)
 				}
 				_events.send(Event.Dismiss)
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
 				confirmState.value = UiState.Error(e)
 			}

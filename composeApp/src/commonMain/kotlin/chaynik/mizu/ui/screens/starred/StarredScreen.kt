@@ -35,7 +35,7 @@ import chaynik.mizu.ui.components.layouts.NestedTopBar
 import chaynik.mizu.ui.components.layouts.PullToRefreshBox
 import chaynik.mizu.ui.components.layouts.RootBottomBar
 import chaynik.mizu.ui.core.UiState
-import chaynik.mizu.ui.navigation.PersistentViewModelStoreOwner
+import chaynik.mizu.ui.navigation.LocalPersistentViewModelStoreOwner
 import chaynik.mizu.ui.screens.album.viewmodels.AlbumListViewModel
 import chaynik.mizu.ui.screens.artist.viewmodels.ArtistListViewModel
 import chaynik.mizu.ui.screens.share.dialogs.ShareDialog
@@ -46,7 +46,7 @@ import kotlin.time.Duration
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun StarredScreen() {
-	val persistentViewModelStoreOwner = koinInject<PersistentViewModelStoreOwner>()
+	val persistentViewModelStoreOwner = LocalPersistentViewModelStoreOwner.current
 	val preferenceManager = koinInject<PreferenceManager>()
 
 	val songsViewModel = koinViewModel<SongListViewModel>(

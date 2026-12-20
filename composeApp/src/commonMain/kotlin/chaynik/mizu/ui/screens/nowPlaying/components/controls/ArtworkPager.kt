@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -30,6 +31,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 import chaynik.mizu.domain.manager.PreferenceManager
+import chaynik.mizu.domain.manager.ExternalPlaybackManager
+import chaynik.mizu.shared.queueMutationAllowed
+import chaynik.mizu.shared.queueSelectionShouldPlay
 import chaynik.mizu.domain.models.settings.CoverArtTapAction
 import chaynik.mizu.shared.MediaPlayerViewModel
 import chaynik.mizu.ui.screens.nowPlaying.components.NowPlayingArtwork
@@ -49,6 +53,8 @@ fun NowPlayingArtworkPager(
 ) {
 	val preferenceManager = koinInject<PreferenceManager>()
 	val player = koinInject<MediaPlayerViewModel>()
+	val targetState by koinInject<ExternalPlaybackManager>().state.collectAsState()
+	val canSelectQueueItem = queueMutationAllowed(targetState.activeTarget)
 	val pagerPlayerState = remember(player) {
 		player.uiState.map {
 			ArtworkPagerPlayerState(it.queue, it.currentIndex, it.isPaused)
@@ -59,6 +65,7 @@ fun NowPlayingArtworkPager(
 			ArtworkPagerPlayerState(it.queue, it.currentIndex, it.isPaused)
 		}
 	)
+	val latestPlayerState by rememberUpdatedState(playerState)
 
 	val pagerState = rememberPagerState(
 		initialPage = playerState.currentIndex.coerceAtLeast(0),
@@ -99,14 +106,10 @@ fun NowPlayingArtworkPager(
 		}
 	}
 
-	LaunchedEffect(pagerState) {
+	LaunchedEffect(pagerState, canSelectQueueItem) {
 		snapshotFlow { pagerState.settledPage }.collect { page ->
-			if (userSwiped && page != playerState.currentIndex && page in playerState.queue.indices) {
-				val wasPaused = playerState.isPaused
-				player.playAt(page)
-				if (wasPaused) {
-					player.pause()
-				}
+			if (canSelectQueueItem && userSwiped && page != latestPlayerState.currentIndex && page in latestPlayerState.queue.indices) {
+				player.playAt(page, autoPlay = queueSelectionShouldPlay(latestPlayerState.isPaused))
 			}
 			userSwiped = false
 		}
@@ -118,7 +121,7 @@ fun NowPlayingArtworkPager(
 		},
 		state = pagerState,
 		contentPadding = PaddingValues(horizontal = if (isLandscape) 0.dp else 8.dp),
-		userScrollEnabled = preferenceManager.swipeToSkip,
+		userScrollEnabled = canSelectQueueItem && preferenceManager.swipeToSkip,
 		overscrollEffect = null
 	) { page ->
 		val song = playerState.queue.getOrNull(page) ?: return@HorizontalPager
