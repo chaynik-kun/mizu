@@ -119,30 +119,6 @@ When reporting a playback-related bug, please include, when possible:
 
 For UI and localization issues, screenshots are especially helpful.
 
-## Roadmap
-
-Mizu 1.0 focuses on delivering a stable, fast and polished music experience.
-
-Future development will focus on improving Mizu while keeping it fast, simple and easy to contribute to.
-
-Planned improvements include:
-
-* More modular architecture
-* Plugin and extension support
-* More lyrics and metadata providers
-* Performance and memory optimizations
-* Better caching and offline playback
-* Advanced download manager
-* Playback improvements
-* Improved Android Auto support
-* Cast, DLNA and UPnP improvements
-* More customization options
-* Accessibility improvements
-* More languages and localization improvements
-* Better documentation for contributors
-
-> The roadmap may change as Mizu evolves.
-
 ## Credits
 
 Mizu is based on **[Navic](https://github.com/ssalggnikool/Navic)** and builds upon the work of its original developers and contributors.
