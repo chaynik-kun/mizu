@@ -2,6 +2,9 @@ package chaynik.mizu.domain.manager
 
 import chaynik.mizu.domain.models.ServerConnectionProfile
 import chaynik.mizu.domain.models.TimeoutPolicy
+import chaynik.mizu.domain.server.SubsonicAlbumDates
+import dev.zt64.subsonic.client.SubsonicAuth
+import dev.zt64.subsonic.client.SubsonicClient
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
@@ -53,6 +56,17 @@ class ServerHttpClientFactory(private val preferenceManager: PreferenceManager) 
 
 	fun create(profile: ServerConnectionProfile, headers: () -> Map<String, String> = { profile.customHeaders }) =
 		HttpClient { configure(this, profile, headers) }
+
+	internal fun createSubsonic(profile: ServerConnectionProfile, secret: String, headers: () -> Map<String, String>) =
+		SubsonicClient(
+			baseUrl = profile.baseUrl,
+			auth = SubsonicAuth.Token(profile.username, secret),
+			client = "Mizu",
+			clientConfig = {
+				configure(this, profile, headers)
+				install(SubsonicAlbumDates)
+			}
+		)
 
 	fun configure(
 		config: HttpClientConfig<*>,
