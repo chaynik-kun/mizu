@@ -16,7 +16,7 @@ fun ApiAlbum.toEntity(
 	// TODO: figure out why this can be null and how to handle it
 	artistId = artistIdOverride ?: this.artistId ?: "unknown artist",
 	artistName = artistNameOverride ?: this.artistName,
-	coverArtId = this.coverArtId,
+	coverArtId = this.coverArtId.orEmpty(),
 	songCount = this.songCount,
 	duration = this.duration,
 	year = this.year,

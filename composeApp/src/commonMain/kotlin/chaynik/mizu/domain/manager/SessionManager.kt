@@ -11,7 +11,6 @@ import chaynik.mizu.util.core.synchronized
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
 import dev.zt64.subsonic.client.SubsonicAuth
-import dev.zt64.subsonic.client.SubsonicClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
@@ -141,12 +140,7 @@ class SessionManager(
 		val profile = httpClientFactory.profile(account.baseUrl, account.username, account.namespace)
 		val headers = { preferenceManager.headersForAccount(account.headerNamespace) }
 		return when (account.type) {
-			ServerType.SUBSONIC -> SubsonicServerApi(SubsonicClient(
-				baseUrl = account.baseUrl,
-				auth = SubsonicAuth.Token(account.username, secret),
-				client = "Mizu",
-				clientConfig = { httpClientFactory.configure(this, profile, headers) }
-			))
+			ServerType.SUBSONIC -> SubsonicServerApi(httpClientFactory.createSubsonic(profile, secret, headers))
 			ServerType.JELLYFIN -> JellyfinServerApi(
 				account.baseUrl, account.userId, secret, httpClientFactory.create(profile, headers), deviceId
 			)
